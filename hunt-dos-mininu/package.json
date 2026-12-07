@@ -1,7 +1,7 @@
 {
   "name": "hunt-dos-mininu",
   "productName": "Hunt dos Mininu",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Loot split and Tibia calculators for the squad",
   "main": "main.js",
   "author": "Hunt dos Mininu",
