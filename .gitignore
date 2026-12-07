@@ -1,0 +1,12 @@
+# deps & build output
+node_modules/
+dist/
+out/
+
+# secrets / local junk
+.webui_secret_key
+*.env
+.env*
+*.log
+Thumbs.db
+desktop.ini

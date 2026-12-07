@@ -1,0 +1,310 @@
+﻿/* VOICE work tool used mid-hunt: fast, dense, legible
+   IDEA a quartermaster's ledger beside the game window
+   PICTURE each tool's live result drawn large next to its inputs
+   COLOUR deep cave ground, gold coin accent, green profit, red waste
+   TYPE Bahnschrift (ships with Windows) for figures and titles + Segoe UI
+   LAYOUT sidebar of tools, tool on the right; narrow window: sidebar folds into a menu */
+:root{color-scheme:dark;--bg:#121411;--panel:#1b1e1a;--side:#0d0f0c;--line:#2e332c;--ink:#ece6d6;--mute:#a29c8b;--gold:#f2b83b;--pos:#6cc46f;--neg:#ff7b72;--chip:#242822}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+h1,h2,.big,.brand b{font-family:Bahnschrift,"Segoe UI",sans-serif;font-stretch:semi-condensed}
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr);height:100%}
+.side{background:var(--side);border-right:1px solid var(--line);overflow-y:auto;padding:14px 10px}
+.brand{display:flex;gap:10px;align-items:center;padding:0 6px 14px}
+.brand img{width:40px;height:40px}
+.brand b{display:block;font-size:19px;line-height:1.1}
+.brand small{color:var(--mute);font-size:13px}
+nav h3{font:600 12px "Segoe UI",sans-serif;color:var(--mute);margin:14px 8px 4px}
+nav button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:6px;text-align:left;background:none;border:0;color:var(--ink);font:15px "Segoe UI",sans-serif;padding:7px 10px;border-radius:7px;cursor:pointer;min-height:36px}
+nav button:hover{background:var(--chip)}
+nav button[aria-current=true]{background:var(--chip);color:var(--gold);font-weight:600}
+nav button small{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:5px;padding:0 5px}
+main{overflow-y:auto;height:100%}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 22px;background:var(--bg);border-bottom:1px solid var(--line)}
+.top h1{margin:0;font-size:30px;line-height:1.05;flex:1}
+.menu{display:none}
+.view{padding:18px 22px 40px;max-width:1240px}
+.lead{color:var(--mute);margin:0 0 14px;max-width:70ch}
+.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;align-items:start}
+.calc{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:18px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card+.card{margin-top:14px}
+.card h2{margin:0 0 8px;font-size:21px;line-height:1.1}
+textarea,input,select{font:15px/1.4 "Segoe UI",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+textarea{min-height:260px;font-family:Consolas,monospace;font-size:13px;resize:vertical}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+.btn{font:600 15px "Segoe UI",sans-serif;min-height:40px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--gold)}
+.btn.pri{background:var(--gold);border-color:var(--gold);color:#1a1405}
+.btn.sm{min-height:34px;padding:4px 10px;font-size:14px}
+.btn[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin-bottom:14px}
+.fig small{display:block;color:var(--mute);font-size:13px}
+.big{font-size:clamp(26px,3vw,38px);font-weight:700;line-height:1.05;white-space:nowrap}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.gold{color:var(--gold)}
+.note{font-size:13px;color:var(--mute)}
+.err{color:var(--neg);font-size:14px}
+.pl{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.pl .nm{font-weight:600}
+.pl .nm small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.track{position:relative;height:22px;background:var(--chip);border-radius:4px}
+.track i{position:absolute;top:3px;bottom:3px;border-radius:3px}
+.track .share{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--gold)}
+.pl .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pl .v small{display:block;color:var(--mute);font-size:12px}
+.ctl{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.ctl input[type=checkbox]{width:18px;height:18px;accent-color:var(--gold)}
+.ctl input[type=number]{width:9em;padding:4px 8px}
+.tx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 12px;border:1px dashed var(--line);border-radius:8px;margin-top:8px;background:var(--bg)}
+.tx code{font-size:14px;overflow-wrap:anywhere}
+.tx .who{font-size:13px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--mute);font-weight:600;font-size:13px}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td input,td select{padding:4px 6px;font-size:14px}
+td input[type=number]{width:8.5em;text-align:right}
+tr.best td{color:var(--gold)}
+.scroll{overflow-x:auto}
+.hist button{display:block;width:100%;text-align:left;margin-top:6px}
+.bar{height:10px;background:var(--chip);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold)}
+.pill{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--mute)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:none;border:0;color:var(--mute);font:600 13px "Segoe UI",sans-serif;padding:5px 10px;cursor:pointer;min-height:30px}
+.seg button[aria-pressed=true]{background:var(--gold);color:#1a1405}
+.soon{border:1px dashed var(--line);border-radius:12px;padding:22px;max-width:640px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.toast.on{opacity:1}
+@media(max-width:900px){.cols,.calc{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.shell{grid-template-columns:minmax(0,1fr)}.side{position:fixed;inset:0 auto 0 0;width:250px;z-index:10;transform:translateX(-100%);transition:transform .15s}.side.open{transform:none}.menu{display:inline-block}.top{padding:10px 14px}.view{padding:14px}}
+@media(max-width:520px){.pl{grid-template-columns:minmax(0,1fr) auto}.pl .track-wrap{grid-column:1/-1;order:3}.g2,.g3{grid-template-columns:minmax(0,1fr)}.top h1{font-size:24px}}
+@media(prefers-reduced-motion:reduce){.toast,.side{transition:none}}
+#woWant select{min-width:7.5em}
+.ico{width:20px;height:20px;flex:none;fill:currentColor;opacity:.8}
+nav button .nm{display:flex;align-items:center;gap:10px}
+nav button[aria-current=true] .ico{opacity:1}
+.big-ico{width:30px;height:30px;color:var(--gold);opacity:1;margin-right:10px;vertical-align:-4px}
+.credit{font-size:11px;color:var(--mute);margin:18px 8px 4px;line-height:1.4}
+.credit a{color:var(--mute)}
+.wpanels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.wpanel{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;min-height:13em;display:flex;flex-direction:column}
+.wpanel h3{margin:0 0 8px;font:600 12px "Segoe UI",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.wpanel>div{display:flex;flex-direction:column;flex:1}
+.wbar{position:relative;height:20px;border:1px solid var(--line);border-radius:4px;background:var(--chip);overflow:hidden;margin-bottom:8px}
+.wbar i{position:absolute;inset:0 auto 0 0}
+.wbar span{position:relative;display:block;text-align:center;font-size:12px;line-height:18px;font-weight:600;text-shadow:0 1px 2px #000}
+.wp-h{font-weight:700;font-size:14px;margin-top:6px}
+.wp-v{font-size:14px}
+.wp-big{font-family:Bahnschrift,"Segoe UI",sans-serif;font-size:20px;font-weight:700;margin-top:2px}
+.wp-d{font-size:13px;margin:6px 0}
+.wp-empty{margin:0}
+.wp-btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:auto;padding-top:10px}
+.wp-btns .btn{padding:4px 2px;white-space:nowrap;font-size:13px}
+.wp-foot{margin:auto 0 0;padding-top:10px}
+#whSvg [data-r]:focus-visible circle,#whSvg path[data-s]:focus-visible{outline:none;stroke:var(--gold);stroke-width:2.5}
+@media(max-width:600px){.wpanels{grid-template-columns:minmax(0,1fr)}}
+.wp-ico{flex:none;vertical-align:middle}
+.wp-line{display:flex;align-items:center;gap:6px}
+.wp-rev{display:flex;align-items:center;gap:8px;margin:2px 0}
+
+/* live tools */
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mute);margin-right:7px;vertical-align:1px;opacity:.6}
+.dot.on{background:var(--pos);opacity:1;box-shadow:0 0 6px var(--pos)}
+.fig.boost img{display:block;width:64px;height:64px;image-rendering:pixelated;margin:4px 0}
+.hits{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.fig.boost{min-width:0}.fig.boost .big{font-size:22px;line-height:1.15;overflow-wrap:anywhere}
+.spr{display:inline-block;flex:none;image-rendering:pixelated;vertical-align:middle}
+.itm{display:flex;align-items:center;gap:10px}
+.btn.hit{display:inline-flex;align-items:center;gap:8px;text-align:left;padding:4px 10px 4px 6px}
+.btn.hit small{display:block;color:var(--mute);font-weight:400;font-size:11px}
+.itm[data-mk]{cursor:help;border-radius:6px}
+.mktip{position:fixed;z-index:30;width:380px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;background:var(--panel);border:1px solid var(--gold);border-radius:10px;padding:12px 14px;box-shadow:0 10px 30px #000a;pointer-events:none;font-size:13px}
+.mktip .tiph{display:flex;gap:12px;align-items:center}
+.mktip .tiph b{display:block;font:600 18px/1.2 Bahnschrift,"Segoe UI",sans-serif}
+.mktip .tiph small,.mktip li small,.tipt small{color:var(--mute)}
+.mktip h4{margin:12px 0 4px;font:600 12px "Segoe UI",sans-serif;color:var(--gold);text-transform:uppercase;letter-spacing:.04em}
+.mktip .note{margin:4px 0 0;font-size:12px}
+.tipt{width:100%;border-collapse:collapse}
+.tipt th,.tipt td{padding:2px 4px;border:0;font-size:12.5px}
+.tipt tbody th{text-align:left;color:var(--mute);font-weight:400;white-space:nowrap}
+.tipt thead th{color:var(--mute);font-weight:600;font-size:11px}
+.tipn{list-style:none;margin:0;padding:0}
+.tipn li{display:flex;justify-content:space-between;gap:10px;padding:2px 0;border-bottom:1px solid var(--line)}
+.tipn li:last-child{border:0}
+.mktip .look{margin-top:10px;padding:8px 10px;background:#0b0c0a;border:1px solid var(--line);border-radius:6px;color:#1fe31f;font:600 12.5px/1.45 Verdana,"Segoe UI",sans-serif;text-shadow:1px 1px 0 #000}
+.mktip .look.note{color:var(--mute);font-weight:400}
+
+/* ================= TIBIA CLIENT SKIN =================
+   Art from the Tibia client's graphics_resources.rcc (CipSoft), personal use only.
+   Stone textures, bevelled frames and the client's own buttons; Verdana like the game. */
+:root{--bg:#262626;--panel:#3a3a3a;--side:#2c2c2c;--line:#1d1d1d;--ink:#dcdcdc;--mute:#a8a8a8;--gold:#f7c94b;--pos:#4fd34f;--neg:#ff5a4d;--chip:#303030;--hi:#757575}
+body{background:url(tibia/background-dark.png) var(--bg);font:13px/1.45 Verdana,"Segoe UI",sans-serif;color:var(--ink)}
+h1,h2,.big,.brand b,.wp-big,.mktip .tiph b{font-family:Verdana,"Segoe UI",sans-serif;font-stretch:normal;letter-spacing:0}
+.big{font-size:clamp(17px,1.8vw,24px);text-shadow:1px 1px 0 #000}
+.figs{grid-template-columns:repeat(auto-fit,minmax(12em,1fr))}
+::selection{background:#6b5a2a}
+/* frames */
+.side{background:url(tibia/background.png) var(--side);border:0;border-right:3px solid transparent;border-image:url(tibia/3pixel-frame-borderimage.png) 3 stretch;padding:12px 8px}
+.top{background:url(tibia/backdrop-dark-grey.png) #202020;border-bottom:2px solid #111;box-shadow:0 1px 0 var(--hi)}
+.top h1{font-size:19px;font-weight:700;color:#f0f0f0;text-shadow:1px 1px 0 #000;display:flex;align-items:center}
+.card,.soon,.wpanel,.tx,.fig.boost{border-radius:0}
+.card{background:url(tibia/background.png) var(--panel);border:4px solid transparent;border-image:url(tibia/3pixel-frame-borderimage.png) 4 fill round;padding:14px 16px}
+.card .row h2{margin:0;box-shadow:none;border:0;background:none;padding:0}
+.card h2{font-size:15px;font-weight:700;color:#f0f0f0;text-shadow:1px 1px 0 #000;margin:-6px -10px 10px;padding:4px 10px 5px;background:url(tibia/backdrop-dark-grey.png) #222;border-bottom:1px solid var(--hi);box-shadow:inset 0 1px 0 #111}
+.soon{border:4px solid transparent;border-image:url(tibia/3pixel-frame-borderimage.png) 4 fill round;background:url(tibia/background.png)}
+.wpanel{background:url(tibia/background-dark.png) #2a2a2a;border:1px solid;border-color:#151515 var(--hi) var(--hi) #151515}
+.wpanel h3{color:var(--gold)}
+/* sunken fields, like the client's text boxes and lists */
+textarea,input,select{font:13px/1.4 Verdana,"Segoe UI",sans-serif;color:#e6e6e6;background:#1b1b1b;border:1px solid;border-color:#0d0d0d var(--hi) var(--hi) #0d0d0d;border-radius:0;padding:5px 8px}
+textarea{font:12px/1.4 Consolas,monospace}
+select{appearance:none;padding-right:26px;background:url(tibia/button-dropdown-20x20-idle.png) no-repeat right 1px center,#1b1b1b}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:1px solid var(--gold);outline-offset:1px}
+label{font-size:12px;color:var(--mute)}
+/* the client's own buttons */
+.btn{font:700 12px Verdana,"Segoe UI",sans-serif;color:#e8e8e8;text-shadow:1px 1px 0 #000;min-height:28px;padding:4px 14px;border:3px solid transparent;border-radius:0;border-image:url(tibia/button-grey-up.png) 3 fill stretch;background:none}
+.btn:hover{border-color:transparent;color:#fff;filter:brightness(1.12)}
+.btn:active,.btn[aria-pressed=true]{border-image-source:url(tibia/button-grey-down.png)}
+.btn[aria-pressed=true]{color:var(--gold)}
+.btn.pri{border-image-source:url(tibia/button-green-up.png);color:#fff;background:none}
+.btn.pri:active{border-image-source:url(tibia/button-green-down.png)}
+.btn.sm{min-height:24px;padding:2px 10px;font-size:11.5px}
+.btn:disabled{filter:grayscale(1) brightness(.7);cursor:default}
+.seg{border:0;border-radius:0;gap:2px}
+.seg button{font:700 11.5px Verdana,sans-serif;color:#cfcfcf;text-shadow:1px 1px 0 #000;border:3px solid transparent;border-image:url(tibia/button-grey-up.png) 3 fill stretch;padding:2px 9px;min-height:24px}
+.seg button[aria-pressed=true]{border-image-source:url(tibia/button-grey-down.png);background:none;color:var(--gold)}
+/* checkboxes and radios */
+input[type=checkbox],.ctl input[type=checkbox]{appearance:none;width:12px;height:12px;padding:0;border:0;background:url(tibia/checkbox-unchecked.png);vertical-align:-1px;cursor:pointer;flex:none}
+input[type=checkbox]:checked{background-image:url(tibia/checkbox-checked.png)}
+input[type=checkbox]:disabled{background-image:url(tibia/checkbox-checked-disabled.png)}
+input[type=radio]{appearance:none;width:12px;height:12px;padding:0;border:0;background:url(tibia/radiobutton-unchecked.png)}
+input[type=radio]:checked{background-image:url(tibia/radiobutton-checked.png)}
+/* sidebar */
+.brand b{font-size:16px;color:#f0f0f0;text-shadow:1px 1px 0 #000}
+.brand small{color:var(--gold)}
+nav h3{font:700 11px Verdana,sans-serif;color:var(--gold);text-shadow:1px 1px 0 #000;margin:12px 4px 3px;padding:2px 6px;background:url(tibia/backdrop-dark-grey.png);border-bottom:1px solid #111}
+nav button{font:12px Verdana,sans-serif;color:#d4d4d4;border-radius:0;min-height:30px;padding:4px 8px;border:1px solid transparent}
+nav button:hover{background:#ffffff12;border-color:#ffffff10}
+nav button[aria-current=true]{background:#00000055;border-color:#111 var(--hi) var(--hi) #111;color:#fff;font-weight:700}
+nav button small{color:var(--gold);border-color:#555;border-radius:0}
+.ico{display:inline-flex;width:24px;height:24px;align-items:center;justify-content:center;opacity:1}
+.ico img{max-width:24px;max-height:24px;image-rendering:pixelated}
+.big-ico{width:28px;height:28px;margin-right:10px}
+.big-ico img{max-width:28px;max-height:28px}
+.credit{font-size:10px;color:#8a8a8a}
+/* numbers and tables */
+.pos{color:var(--pos)}.neg{color:var(--neg)}.gold{color:var(--gold)}
+.fig .big{color:#f0f0f0}
+.fig .big.pos{color:var(--pos)}.fig .big.neg{color:var(--neg)}.fig .big.gold{color:var(--gold)}
+table{font-size:12.5px}
+th{color:var(--gold);font-size:11.5px;background:#00000040}
+th,td{border-bottom:1px solid #00000066;box-shadow:0 1px 0 #ffffff0d}
+tbody tr:hover td{background:#ffffff08}
+.pl{border-top:1px solid #00000066}
+.track,.bar,.wbar{background:#151515;border-radius:0;border:1px solid;border-color:#0b0b0b #5a5a5a #5a5a5a #0b0b0b}
+.bar i{background:linear-gradient(#ffd96a,#c99a2a)}
+.pill{border-radius:0;border-color:#555;color:#cfcfcf;background:#00000040}
+.tx{background:#1b1b1b;border:1px solid;border-color:#0d0d0d var(--hi) var(--hi) #0d0d0d}
+.toast{background:none;color:#fff;font:700 14px Verdana,sans-serif;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000;border-radius:0}
+.btn.hit{padding:2px 10px 2px 4px;font-weight:400}
+.btn.hit small{color:#b0b0b0}
+.itm[data-mk]{border-radius:0}
+/* hover card = client tooltip window */
+.mktip{border-radius:0;background:url(tibia/background.png) #3a3a3a;border:4px solid transparent;border-image:url(tibia/3pixel-frame-borderimage.png) 4 fill round;box-shadow:0 8px 24px #000c}
+.mktip .tiph b{font-size:15px;color:#fff;text-shadow:1px 1px 0 #000}
+.mktip h4{font:700 11px Verdana,sans-serif;text-transform:none;letter-spacing:0;color:var(--gold);margin:10px -4px 4px;padding:2px 4px;background:url(tibia/backdrop-dark-grey.png);border-bottom:1px solid #111}
+.mktip .look{border-radius:0;background:#00000055;border:1px solid;border-color:#0d0d0d #555 #555 #0d0d0d;color:#00ef00;font:700 12px/1.45 Verdana,sans-serif;text-shadow:1px 1px 0 #000}
+.tipn li{border-bottom:1px solid #00000066}
+/* scrollbars from the client */
+::-webkit-scrollbar{width:12px;height:12px;background:url(tibia/scrollbar-texture-vertical.png)}
+::-webkit-scrollbar:horizontal{background:url(tibia/scrollbar-texture-horizontal.png)}
+::-webkit-scrollbar-thumb:vertical{border:3px solid transparent;border-image:url(tibia/scrollbar-handle-vertical.png) 3 fill stretch;min-height:24px}
+::-webkit-scrollbar-thumb:horizontal{border:3px solid transparent;border-image:url(tibia/scrollbar-handle-horizontal.png) 3 fill stretch}
+::-webkit-scrollbar-button:single-button:vertical:decrement{height:12px;background:url(tibia/scrollbar-buttonup-up.png)}
+::-webkit-scrollbar-button:single-button:vertical:decrement:active{background:url(tibia/scrollbar-buttonup-down.png)}
+::-webkit-scrollbar-button:single-button:vertical:increment{height:12px;background:url(tibia/scrollbar-buttondown-up.png)}
+::-webkit-scrollbar-button:single-button:vertical:increment:active{background:url(tibia/scrollbar-buttondown-down.png)}
+::-webkit-scrollbar-button:single-button:horizontal:decrement{width:12px;background:url(tibia/scrollbar-buttonleft-up.png)}
+::-webkit-scrollbar-button:single-button:horizontal:increment{width:12px;background:url(tibia/scrollbar-buttonright-up.png)}
+::-webkit-scrollbar-corner{background:#222}
+.shot{margin-top:6px;padding:10px;background:#00000040;border:1px solid;border-color:#0d0d0d #555 #555 #0d0d0d}
+.shot .itm b{color:#fff}
+.shh{margin:10px 0 2px;font:700 11px Verdana,sans-serif;color:var(--gold)}
+#mkOut th:first-child{min-width:8em}
+.fig.boost .big{white-space:normal}
+#mkOut{overflow-x:auto}
+#mkOut th,#mkOut td{padding:6px 5px}
+#mkOut td.n{white-space:normal}
+.mktip{width:430px}
+.tipt{table-layout:fixed}
+.tipt th,.tipt td{font-size:11.5px;padding:2px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tipt tbody th{width:31%}
+#whSvg path[data-s]:focus,#whSvg [data-r]:focus,#whSvg:focus{outline:none}
+.spr.boss{object-fit:contain;image-rendering:pixelated}
+#bsOut .itm b{font-weight:700;color:#f0f0f0}
+
+/* ===== round 3: levels, proficiency, alerts, history ===== */
+.hsp{width:100%;min-width:8em;padding:2px 4px;font-size:12px;background:transparent;border:1px solid transparent}
+.hsp:hover,.hsp:focus{border-color:#5a5a5a;background:#1d1d1d}
+.spark{display:block;background:#00000040;border:1px solid #ffffff14;margin:4px 0}
+.lvc{display:block;max-height:260px}
+.alr td{background:#00000030}
+.alr .row>div{min-width:10em}
+.pfl{display:flex;gap:10px;align-items:stretch;padding:6px 0;border-top:1px solid #ffffff12}
+.pfl:first-of-type{border-top:0}
+.pfn{flex:0 0 80px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.pfn small{color:#aaa;font-size:11px}
+.pfp{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(15em,1fr));gap:6px}
+.pfb{display:flex;align-items:center;gap:8px;text-align:left;padding:4px 8px 4px 4px;background:#1b1b1b;border:1px solid #3a3a3a;color:#d8d8d8;font:inherit;font-size:12px;cursor:pointer;min-height:42px}
+.pfb:hover{border-color:#77725f;background:#232323}
+.pfb.on{border-color:#f2b83b;background:#2b2412;color:#fff;box-shadow:inset 0 0 0 1px #f2b83b55}
+.pfb:focus-visible{outline:2px solid #f2b83b;outline-offset:1px}
+.pfi{flex:0 0 32px;width:32px;height:32px;display:inline-block;background-repeat:no-repeat;image-rendering:pixelated}
+.pfi img.spr{width:32px;height:32px}
+.pfs{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px}
+.pfs li{display:flex;align-items:center;gap:8px;font-size:12px}
+.cols>.card+.card{margin-top:0}
+.cols.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
+.cols+.card{margin-top:14px}
+
+/* ===== buttons: pixel-matched to the in-game Market buttons (client art at 1:1, texture tiled, 1px bevel) ===== */
+.btn{border:1px solid transparent;border-radius:0;border-image:url(tibia/button-grey-up.png) 1 fill repeat;background:none;box-shadow:none;filter:none;
+  font:700 10px Verdana,"Segoe UI",sans-serif;color:#c0c0c0;text-shadow:none;min-height:24px;padding:4px 14px;transform:none;transition:none}
+.btn:hover{color:#fff;filter:none}
+.btn:active,.btn[aria-pressed=true]{border-image-source:url(tibia/button-grey-down.png);padding:5px 13px 3px 15px}
+.btn[aria-pressed=true]{color:#f2b83b}
+.btn.pri{border-image-source:url(tibia/button-green-up.png);color:#e8e8e8;background:none}
+.btn.pri:active,.btn.pri[aria-pressed=true]{border-image-source:url(tibia/button-green-down.png)}
+.btn.sm{min-height:20px;padding:2px 9px;font-size:10px}
+.btn.sm:active,.btn.sm[aria-pressed=true]{padding:3px 8px 1px 10px}
+.btn.hit{padding:2px 10px 2px 4px;font-weight:400}
+.btn.hit:active{padding:3px 9px 1px 5px}
+.btn:focus-visible{outline:1px dotted #c0c0c0;outline-offset:-4px}
+.btn:disabled,.btn:disabled:hover{color:#6e6e6e;filter:none;cursor:default;border-image-source:url(tibia/button-grey-up.png);padding:4px 14px}
+
+/* ===== left menu: same in-game button art as the Market buttons ===== */
+nav button{border:1px solid transparent;border-radius:0;border-image:url(tibia/button-grey-up.png) 1 fill repeat;background:none;
+  font:700 11px Verdana,"Segoe UI",sans-serif;color:#c0c0c0;min-height:30px;padding:3px 8px;margin:0 0 3px}
+nav button:hover{background:none;color:#fff}
+nav button:active{border-image-source:url(tibia/button-grey-down.png);padding:4px 7px 2px 9px}
+nav button[aria-current=true]{border-image-source:url(tibia/button-grey-down.png);background:none;color:#f2b83b;font-weight:700;padding:4px 7px 2px 9px}
+nav button:focus-visible{outline:1px dotted #c0c0c0;outline-offset:-4px}
+.lvl{display:grid;grid-template-columns:repeat(auto-fill,minmax(13em,1fr));gap:2px 12px}.lvl .ctl{display:flex;align-items:center;gap:6px;margin:0}.lvl .btn{margin-left:auto}
+
+/* ===== header: boosted creature & boss ===== */
+.top h1{flex:1}
+.bbar{display:flex;gap:8px;align-items:center}
+.bb{display:flex;align-items:center;gap:7px;padding:2px 10px 2px 2px;cursor:pointer;color:#c0c0c0;font:11px Verdana,sans-serif;text-align:left;
+  border:1px solid transparent;border-image:url(tibia/button-grey-up.png) 1 fill repeat;background:none;max-width:210px}
+.bb:hover{color:#fff}.bb:active{border-image-source:url(tibia/button-grey-down.png)}
+.bbi{width:44px;height:44px;display:grid;place-items:center;background:#1b1b1b;border:1px solid #0d0d0d;box-shadow:inset 1px 1px 0 #000,1px 1px 0 #5a5a5a;flex:0 0 44px}
+.bbi .spr{width:40px;height:40px;object-fit:contain}
+.bbt{display:flex;flex-direction:column;min-width:0}.bbt small{color:#8f8f8f;font-size:10px}.bbt b{color:#f2b83b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stars{color:#f2b83b;letter-spacing:1px;white-space:nowrap}.stars i{color:#4a4a4a;font-style:normal}
+@media(max-width:1100px){.bbt{display:none}.bb{padding:2px}}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}.lnk{display:flex;gap:6px;margin-top:5px}.btn.yt{color:#ff6b5e}.btn.yt:hover{color:#ff8f85}

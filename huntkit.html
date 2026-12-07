@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Party Hunt Kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool used mid-hunt: fast, dense, legible
+   IDEA a quartermaster's ledger: paste the analyser, get the payout slips
+   PICTURE the split itself: one bar per player against the fair share line, transfer slips beside it
+   COLOUR deep cave ground in dark, parchment in light; gold coin accent, green profit, red waste
+   TYPE Barlow Condensed for figures and titles + Barlow
+   LAYOUT tabs on top; split: paste left, result right; phone stacks paste, result, transfers */
+:root{color-scheme:light dark;--bg:light-dark(#f6f1e4,#121411);--panel:light-dark(#fffdf6,#1b1e1a);--line:light-dark(#ddd3bb,#2e332c);--ink:light-dark(#1d1a14,#ece6d6);--mute:light-dark(#6d6656,#a29c8b);--gold:light-dark(#a8730a,#f2b83b);--pos:light-dark(#2f7d32,#6cc46f);--neg:light-dark(#b3261e,#ff7b72);--chip:light-dark(#efe6cf,#242822)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big,.tabs button{font-family:"Barlow Condensed",Barlow,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(3vw,16px)}
+header{padding-top:18px;display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(32px,4.5vw,44px);line-height:1.05;letter-spacing:-.01em}
+h1 b{color:var(--gold)}
+header p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:14px 0 0;border-bottom:1px solid var(--line);scrollbar-width:none}
+.tabs button{flex:none;font-size:18px;font-weight:600;background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);padding:8px 12px;min-height:44px;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--gold)}
+.view{padding:18px 0 40px}
+.view[hidden]{display:none}
+.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{margin:0 0 8px;font-size:22px;line-height:1.1}
+textarea,input,select{font:16px/1.4 Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+textarea{min-height:260px;font-family:ui-monospace,Consolas,monospace;font-size:13px;resize:vertical}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+.btn{font:600 16px Barlow,sans-serif;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--gold);border-color:var(--gold);color:#1a1405}
+.btn.sm{min-height:34px;padding:4px 10px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin-bottom:14px}
+.fig small{display:block;color:var(--mute);font-size:14px}
+.big{font-size:clamp(28px,3.4vw,40px);font-weight:700;line-height:1.05;white-space:nowrap}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.gold{color:var(--gold)}
+.pl{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.pl .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .nm small{display:block;font-weight:400;color:var(--mute);font-size:13px;white-space:normal}
+.track{position:relative;height:22px;background:var(--chip);border-radius:4px}
+.track i{position:absolute;top:3px;bottom:3px;border-radius:3px}
+.track .share{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--gold)}
+.pl .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pl .v small{display:block;color:var(--mute);font-size:13px}
+.ctl{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);flex-wrap:wrap}
+.ctl input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold)}
+.ctl input[type=number]{width:9em;padding:5px 8px}
+.tx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 12px;border:1px dashed var(--line);border-radius:8px;margin-top:8px;background:var(--bg)}
+.tx code{font-size:14px;overflow-wrap:anywhere}
+.tx .who{font-size:14px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute)}
+.err{color:var(--neg);font-size:14px}
+.calc{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:18px;align-items:start}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:600;font-size:14px}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.hist button{display:block;width:100%;text-align:left;margin-top:6px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(max-width:820px){.cols,.calc{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.pl{grid-template-columns:minmax(0,1fr) auto}.pl .track{grid-column:1/-1;order:3}.g2{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>Party Hunt <b>Kit</b></h1><p>Loot split and everyday Tibia calculators, no ads, nothing to keep open.</p></div>
+</header>
+<nav class="tabs" role="tablist" id="tabs">
+  <button role="tab" data-v="split" aria-selected="true">Loot split</button>
+  <button role="tab" data-v="share">Exp share</button>
+  <button role="tab" data-v="level">Levelling</button>
+  <button role="tab" data-v="train">Exercise training</button>
+  <button role="tab" data-v="stamina">Stamina</button>
+  <button role="tab" data-v="bless">Blessings</button>
+  <button role="tab" data-v="leech">Leech</button>
+</nav>
+
+<!-- LOOT SPLIT -->
+<section class="view" id="v-split">
+  <div class="cols">
+    <div class="card">
+      <h2>Paste the Party Hunt analyser</h2>
+      <div class="note">In-game: Party Hunt analyser → Copy to Clipboard, then paste here. It splits as you type.</div>
+      <label for="log">Session log</label>
+      <textarea id="log" spellcheck="false" placeholder="Session data: From …"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="btn sm" id="pasteBtn">Paste from clipboard</button>
+        <button class="btn sm" id="saveBtn">Save to history</button>
+        <button class="btn sm" id="clearBtn">Clear</button>
+      </div>
+      <div id="sampleNote" class="note" style="margin-top:8px">Showing a sample session. Paste yours over it.</div>
+      <div class="hist" id="hist"></div>
+    </div>
+    <div>
+      <div class="card" id="result"></div>
+      <div class="card" style="margin-top:14px">
+        <h2>Transfers</h2>
+        <div class="note">Say these to any bank NPC. Each button copies the exact command.</div>
+        <div id="txs"></div>
+        <div class="row" style="margin-top:12px"><button class="btn pri" id="copyAll">Copy summary for party chat</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EXP SHARE -->
+<section class="view" id="v-share" hidden>
+  <div class="calc">
+    <div class="card"><h2>Who can share with you?</h2>
+      <label for="shL">Your level</label><input id="shL" type="number" min="1" value="400">
+      <label for="shP">Party levels (optional, comma separated)</label><input id="shP" placeholder="e.g. 312, 455, 380" value="312, 455, 380, 520">
+      <p class="note">Shared experience works when the lowest level is at least two thirds of the highest. Everyone also needs to be active (attacking or healing) and near each other.</p>
+    </div>
+    <div class="card" id="shOut"></div>
+  </div>
+</section>
+
+<!-- LEVELLING -->
+<section class="view" id="v-level" hidden>
+  <div class="calc">
+    <div class="card"><h2>How long to level?</h2>
+      <div class="g2">
+        <div><label for="lvL">Current level</label><input id="lvL" type="number" min="1" value="250"></div>
+        <div><label for="lvP">% of level done</label><input id="lvP" type="number" min="0" max="99.99" step="0.01" value="35"></div>
+        <div><label for="lvT">Target level</label><input id="lvT" type="number" min="2" value="300"></div>
+        <div><label for="lvH">Your exp per hour</label><input id="lvH" type="number" min="0" step="100000" value="4500000"></div>
+      </div>
+      <p class="note">Total exp at level L = (50(L−1)³ − 150(L−1)² + 400(L−1)) / 3.</p>
+    </div>
+    <div class="card" id="lvOut"></div>
+  </div>
+</section>
+
+<!-- TRAINING -->
+<section class="view" id="v-train" hidden>
+  <div class="calc">
+    <div class="card"><h2>Exercise weapons needed</h2>
+      <div class="g2">
+        <div><label for="trV">Vocation</label><select id="trV"><option value="knight">Knight</option><option value="paladin">Paladin</option><option value="sorcerer">Sorcerer</option><option value="druid" selected>Druid</option><option value="monk">Monk</option></select></div>
+        <div><label for="trS">Skill</label><select id="trS"><option value="ml" selected>Magic level</option><option value="melee">Melee (axe/club/sword)</option><option value="fist">Fist (wraps)</option><option value="dist">Distance</option><option value="shield">Shielding</option></select></div>
+        <div><label for="trC">Current skill</label><input id="trC" type="number" min="0" value="80"></div>
+        <div><label for="trPct">% left to next</label><input id="trPct" type="number" min="0" max="100" step="0.01" value="60"></div>
+        <div><label for="trT">Target skill</label><input id="trT" type="number" min="1" value="90"></div>
+        <div><label for="trW">Weapon</label><select id="trW"><option value="reg">Exercise (500)</option><option value="dur">Durable (1,800)</option><option value="last" selected>Lasting (14,400)</option></select></div>
+      </div>
+      <div class="ctl" style="margin-top:12px"><label class="ctl" style="margin:0"><input type="checkbox" id="trD"> Private dummy (+10%)</label><label class="ctl" style="margin:0"><input type="checkbox" id="trE"> Double skill event</label></div>
+      <div class="g2">
+        <div><label for="trPr">Weapon price (gp, edit for your world)</label><input id="trPr" type="number" min="0" value="12500000"></div>
+        <div><label for="trTC">…or Tibia Coin price</label><input id="trTC" type="number" min="0" value="720" disabled></div>
+      </div>
+    </div>
+    <div class="card" id="trOut"></div>
+  </div>
+</section>
+
+<!-- STAMINA -->
+<section class="view" id="v-stamina" hidden>
+  <div class="calc">
+    <div class="card"><h2>Offline time to regenerate</h2>
+      <div class="g2">
+        <div><label for="stC">Current stamina (hh:mm)</label><input id="stC" value="36:20"></div>
+        <div><label for="stT">Target stamina (hh:mm)</label><input id="stT" value="42:00"></div>
+      </div>
+      <p class="note">Regeneration starts after 10 minutes offline. Up to 39:00 you get 1 minute per 3 minutes offline; from 39:00 to 42:00 (the bonus hours) it takes twice as long, 1 per 6.</p>
+    </div>
+    <div class="card" id="stOut"></div>
+  </div>
+</section>
+
+<!-- BLESS -->
+<section class="view" id="v-bless" hidden>
+  <div class="calc">
+    <div class="card"><h2>Blessing prices</h2>
+      <label for="blL">Level</label><input id="blL" type="number" min="1" value="400">
+      <p class="note">Regular blessings: 2,000 up to level 30, 200 × (L − 20) up to 119, then 20,000 + 75 × (L − 120). Enhanced (Wisdom of Solitude, Blood and Heart of the Mountain…) cost 30% more below 120, then 26,000 + 100 × (L − 120). Twist of Fate caps at 50,000.</p>
+    </div>
+    <div class="card" id="blOut"></div>
+  </div>
+</section>
+
+<!-- LEECH -->
+<section class="view" id="v-leech" hidden>
+  <div class="calc">
+    <div class="card"><h2>Mana / life leech on area hits</h2>
+      <div class="g2">
+        <div><label for="leD">Damage per creature</label><input id="leD" type="number" min="0" value="2400"></div>
+        <div><label for="leP">Leech %</label><input id="leP" type="number" min="0" step="0.1" value="8"></div>
+        <div><label for="leN">Creatures hit</label><input id="leN" type="number" min="1" value="5"></div>
+      </div>
+      <p class="note">Per creature: ⌈damage × leech × (0.1N + 0.9) / N⌉. Each creature rounds up on its own, critical hits raise it, damage prey doesn't.</p>
+    </div>
+    <div class="card" id="leOut"></div>
+  </div>
+</section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const gp=n=>Math.round(n).toLocaleString('en-GB');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('phk.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('phk.'+k,JSON.stringify(v))}catch(e){}}};
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1400)}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){toast('Copy blocked: select and copy by hand')}}
+
+/* ---------- tabs ---------- */
+const tabs=[...$('tabs').children];
+function show(v){tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);store.set('tab',v)}
+tabs.forEach(b=>b.onclick=()=>{show(b.dataset.v);history.replaceState(null,'','#'+b.dataset.v)});
+
+/* ---------- loot split ---------- */
+const SAMPLE=`Session data: From 2026-12-04, 20:12:41 to 2026-12-04, 21:47:03
+Session: 01:34h
+Loot Type: Leader
+Loot: 4,812,330
+Supplies: 2,104,775
+Balance: 2,707,555
+Mira Stoneveil (Leader)
+	Loot: 4,812,330
+	Supplies: 498,120
+	Balance: 4,314,210
+	Damage: 6,120,442
+	Healing: 1,204,118
+Thorn of Varos
+	Loot: 0
+	Supplies: 712,400
+	Balance: -712,400
+	Damage: 2,341,005
+	Healing: 3,900,321
+Kaelis Dawnrunner
+	Loot: 0
+	Supplies: 431,955
+	Balance: -431,955
+	Damage: 7,880,214
+	Healing: 512,330
+Old Brennick
+	Loot: 0
+	Supplies: 462,300
+	Balance: -462,300
+	Damage: 5,402,117
+	Healing: 288,004`;
+const num=s=>parseInt(String(s).replace(/[^\d-]/g,''),10)||0;
+function parse(t){
+  const lines=t.replace(/\r/g,'').split('\n');const out={players:[],hours:0,from:'',lootType:''};let cur=null;
+  for(const raw of lines){if(!raw.trim())continue;
+    const ind=/^\s/.test(raw),line=raw.trim(),m=line.match(/^([A-Za-z ]+):\s*(.*)$/);
+    if(/^Session data:/i.test(line)){out.from=line.replace(/^Session data:\s*/i,'');continue}
+    if(/^Session:/i.test(line)){const h=line.match(/(\d+):(\d+)/);if(h)out.hours=+h[1]+h[2]/60;continue}
+    if(/^Loot Type:/i.test(line)){out.lootType=line.split(':')[1].trim();continue}
+    if(m&&['loot','supplies','balance','damage','healing'].includes(m[1].trim().toLowerCase())&&(ind||cur)){
+      if(!cur)continue;cur[m[1].trim().toLowerCase()]=num(m[2]);continue}
+    if(m&&!cur&&['loot','supplies','balance'].includes(m[1].trim().toLowerCase()))continue;
+    const leader=/\(Leader\)\s*$/i.test(line);cur={name:line.replace(/\s*\(Leader\)\s*$/i,''),leader,loot:0,supplies:0,balance:0,damage:0,healing:0};out.players.push(cur);
+  }
+  return out;
+}
+let extra=store.get('extra',{}),off=store.get('off',{});
+function settle(ps){
+  const total=ps.reduce((s,p)=>s+p.adj,0),n=ps.length,share=Math.floor(total/n);
+  const pay=ps.map(p=>({p,d:p.adj-share})).filter(x=>x.d>0).sort((a,b)=>b.d-a.d);
+  const get=ps.map(p=>({p,d:share-p.adj})).filter(x=>x.d>0).sort((a,b)=>b.d-a.d);
+  const tx=[];let i=0,j=0;
+  while(i<pay.length&&j<get.length){const a=Math.min(pay[i].d,get[j].d);if(a>0)tx.push({from:pay[i].p.name,to:get[j].p.name,amt:a});
+    pay[i].d-=a;get[j].d-=a;if(pay[i].d<=0)i++;if(get[j].d<=0)j++}
+  return {total,share,tx};
+}
+let last=null;
+function split(){
+  const t=$('log').value;$('sampleNote').hidden=t!==SAMPLE;
+  const s=parse(t);
+  if(!s.players.length){$('result').innerHTML='<h2>Waiting for a session</h2><p class="note">Paste the Party Hunt analyser text on the left. You\'ll see the profit per person and who pays whom.</p>';$('txs').innerHTML='';last=null;return}
+  s.players.forEach(p=>{p.extra=+extra[p.name]||0;p.adj=p.balance-p.extra;p.off=!!off[p.name]});
+  const ps=s.players.filter(p=>!p.off);
+  const r=ps.length?settle(ps):{total:0,share:0,tx:[]};last={s,r};
+  const per=s.hours?r.share/s.hours:0,max=Math.max(1,...s.players.map(p=>Math.abs(p.adj)),Math.abs(r.share));
+  const lo=Math.min(0,...s.players.map(p=>p.adj),r.share),hi=Math.max(0,...s.players.map(p=>p.adj),r.share),span=Math.max(1,hi-lo),X=v=>(v-lo)/span*100;
+  $('result').innerHTML=`
+   <div class="figs">
+    <div class="fig"><small>Profit each</small><div class="big ${r.share<0?'neg':'pos'}">${gp(r.share)}</div></div>
+    <div class="fig"><small>Party balance</small><div class="big">${gp(r.total)}</div></div>
+    <div class="fig"><small>Each per hour</small><div class="big gold">${s.hours?gp(per):'–'}</div></div>
+   </div>
+   <div class="note" style="margin-bottom:6px">${esc(s.from||'')}${s.hours?' · '+s.hours.toFixed(2).replace(/\.?0+$/,'')+' h':''}${s.lootType?' · loot type '+esc(s.lootType):''}. Gold line = fair share. Untick a player to leave them out; add extra expenses they paid outside the analyser (rent, bought supplies, imbues).</div>
+   ${s.players.map((p,i)=>{const a=X(Math.min(0,p.adj)),b=X(Math.max(0,p.adj));return `
+    <div class="pl" style="${p.off?'opacity:.5':''}">
+      <div class="nm" title="${esc(p.name)}">${esc(p.name)}${p.leader?' ★':''}<small>dmg ${gp(p.damage)} · heal ${gp(p.healing)}</small></div>
+      <div><div class="track"><i style="left:${a}%;width:${Math.max(.5,b-a)}%;background:${p.adj<0?'var(--neg)':'var(--pos)'}"></i>${p.off?'':`<span class="share" style="left:${X(r.share)}%"></span>`}</div>
+        <div class="ctl" style="margin-top:6px"><input type="checkbox" data-on="${i}" ${p.off?'':'checked'} aria-label="Include ${esc(p.name)}"> in split
+        <input type="number" inputmode="numeric" data-ex="${i}" value="${p.extra||''}" placeholder="extra expense" aria-label="Extra expenses for ${esc(p.name)}"></div></div>
+      <div class="v ${p.adj<0?'neg':''}">${gp(p.adj)}<small>${p.off?'left out':(p.adj-r.share>=0?'pays ':'gets ')+gp(Math.abs(p.adj-r.share))}</small></div>
+    </div>`}).join('')}`;
+  $('result').querySelectorAll('[data-on]').forEach(c=>c.onchange=()=>{const p=s.players[+c.dataset.on];if(c.checked)delete off[p.name];else off[p.name]=1;store.set('off',off);split()});
+  $('result').querySelectorAll('[data-ex]').forEach(c=>c.onchange=()=>{const p=s.players[+c.dataset.ex];const v=num(c.value);if(v)extra[p.name]=v;else delete extra[p.name];store.set('extra',extra);split()});
+  $('txs').innerHTML=r.tx.length?r.tx.map((t,i)=>`<div class="tx"><div><div class="who">${esc(t.from)} pays ${esc(t.to)}</div><code>transfer ${t.amt} to ${esc(t.to)}</code></div><button class="btn sm" data-tx="${i}">Copy</button></div>`).join(''):'<p class="note">Nobody owes anything. Balances are already even.</p>';
+  $('txs').querySelectorAll('[data-tx]').forEach(b=>b.onclick=()=>{const t=r.tx[+b.dataset.tx];copy(`transfer ${t.amt} to ${t.to}`)});
+  store.set('log',t);
+}
+$('log').addEventListener('input',split);
+$('pasteBtn').onclick=async()=>{try{const t=await navigator.clipboard.readText();if(t){$('log').value=t;split()}}catch(e){$('log').focus();toast('Press Ctrl+V to paste')}};
+$('clearBtn').onclick=()=>{$('log').value='';extra={};off={};store.set('extra',extra);store.set('off',off);split();$('log').focus()};
+$('copyAll').onclick=()=>{if(!last)return;const {s,r}=last;
+  const lines=[`Profit each: ${gp(r.share)} gp${s.hours?` (${gp(r.share/s.hours)}/h)`:''}`,...r.tx.map(t=>`${t.from} → transfer ${t.amt} to ${t.to}`)];copy(lines.join('\n'))};
+let hist=store.get('hist',[]);
+function drawHist(){$('hist').innerHTML=hist.length?'<label>History (this browser)</label>'+hist.map((h,i)=>`<button class="btn sm" data-h="${i}">${esc(h.when)} · ${h.n} players · ${gp(h.share)} each</button>`).join(''):'';
+  $('hist').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{$('log').value=hist[+b.dataset.h].text;split()})}
+$('saveBtn').onclick=()=>{if(!last)return;const d=new Date();hist.unshift({when:d.toLocaleDateString('en-GB')+' '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),n:last.s.players.filter(p=>!p.off).length,share:last.r.share,text:$('log').value});hist=hist.slice(0,15);store.set('hist',hist);drawHist();toast('Saved')};
+
+/* ---------- formulas ---------- */
+const expAt=L=>{const l=L-1;return (50*l**3-150*l**2+400*l)/3};
+const dur=h=>{if(!isFinite(h))return '–';const m=Math.round(h*60),d=Math.floor(m/1440),hh=Math.floor(m%1440/60),mm=m%60;return (d?d+'d ':'')+(d||hh?hh+'h ':'')+mm+'m'};
+const at=h=>{const d=new Date(Date.now()+h*3600e3);return d.toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})};
+const v=id=>+$(id).value||0;
+const fig=(l,x,c='')=>`<div class="fig"><small>${l}</small><div class="big ${c}">${x}</div></div>`;
+
+/* exp share */
+function share(){
+  const L=v('shL'),lo=Math.ceil(L*2/3),hi=Math.floor(L*3/2);
+  const ps=$('shP').value.split(/[,\s]+/).map(Number).filter(x=>x>0),all=[L,...ps],mn=Math.min(...all),mx=Math.max(...all),ok=mn>=Math.ceil(mx*2/3);
+  $('shOut').innerHTML=`<div class="figs">${fig('Lowest you can share with',gp(lo))}${fig('Highest you can share with',gp(hi))}</div>`+
+   (ps.length?`<p style="margin:0 0 8px"><b class="${ok?'pos':'neg'}">${ok?'This party can share experience.':'This party cannot share experience.'}</b> Range ${gp(mn)}–${gp(mx)}; the highest level allows ${gp(Math.ceil(mx*2/3))} and up.</p>
+   <table><thead><tr><th>Level</th><th>Status</th></tr></thead><tbody>${all.map(l=>`<tr><td>${gp(l)}</td><td class="${l>=Math.ceil(mx*2/3)?'pos':'neg'}">${l>=Math.ceil(mx*2/3)?'in range':'too low, needs '+gp(Math.ceil(mx*2/3))}</td></tr>`).join('')}</tbody></table>`:'');
+}
+/* levelling */
+function level(){
+  const L=Math.max(1,v('lvL')),P=v('lvP'),T=Math.max(L+1,v('lvT')),H=v('lvH');
+  const cur=expAt(L)+(expAt(L+1)-expAt(L))*P/100,need=expAt(T)-cur,h=H?need/H:Infinity;
+  const rows=[];for(let l=L+1;l<=T&&rows.length<12;l+=Math.max(1,Math.ceil((T-L)/10))){rows.push(l)}if(rows[rows.length-1]!==T)rows.push(T);
+  $('lvOut').innerHTML=`<div class="figs">${fig('Exp needed',gp(need))}${fig('Time at your rate',dur(h),'gold')}${fig('Next level in',gp(expAt(L+1)-cur))}</div>
+   <div class="scroll"><table><thead><tr><th>Level</th><th class="n">Total exp</th><th class="n">From now</th><th class="n">Time</th></tr></thead><tbody>${rows.map(l=>`<tr><td>${l}</td><td class="n">${gp(expAt(l))}</td><td class="n">${gp(expAt(l)-cur)}</td><td class="n">${H?dur((expAt(l)-cur)/H):'–'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+/* training */
+const B={knight:{ml:3,melee:1.1,fist:1.1,dist:1.4,shield:1.1},paladin:{ml:1.4,melee:1.2,fist:1.2,dist:1.1,shield:1.1},sorcerer:{ml:1.1,melee:2,fist:1.5,dist:2,shield:1.5},druid:{ml:1.1,melee:1.8,fist:1.5,dist:1.8,shield:1.5},monk:{ml:1.25,melee:1.4,fist:1.1,dist:1.5,shield:1.15}};
+const A={ml:1600,melee:50,fist:50,dist:30,shield:100},C={ml:0,melee:10,fist:10,dist:10,shield:10};
+const PER={ml:600,melee:7.2,fist:7.2,dist:2.16,shield:14.4},W={reg:[500,434028,25],dur:[1800,1562500,90],last:[14400,12500000,720]};
+$('trW').onchange=()=>{$('trPr').value=W[$('trW').value][1];$('trTC').value=W[$('trW').value][2];train()};
+function train(){
+  const voc=$('trV').value,k=$('trS').value,b=B[voc][k],cur=v('trC'),T=Math.max(cur+1,v('trT')),left=Math.min(100,Math.max(0,v('trPct')))/100;
+  const need=lv=>A[k]*Math.pow(b,lv-C[k]);let pts=need(cur)*left;for(let l=cur+1;l<T;l++)pts+=need(l);
+  const mult=($('trD').checked?1.1:1)*($('trE').checked?2:1),[ch,price]=[W[$('trW').value][0],v('trPr')],perW=ch*PER[k]*mult,n=pts/perW;
+  const unit=k==='ml'?'mana':k==='shield'?'blocks':'hits',secs=Math.ceil(n)*ch*2;
+  $('trOut').innerHTML=`<div class="figs">${fig('Weapons needed',(n<10?n.toFixed(2):gp(Math.ceil(n))),'gold')}${fig('Cost',gp(Math.ceil(n)*price)+' gp')}${fig('Training time',dur(n*ch*2/3600))}</div>
+   <p class="note" style="margin-top:0">${gp(pts)} ${unit} to go from ${cur} (${(left*100).toFixed(1).replace(/\.0$/,'')}% left) to ${T}. One weapon gives ${gp(perW)} ${unit}${mult>1?` with ×${mult.toFixed(2).replace(/0$/,'')} bonus`:''}. Each charge lasts 2 s.</p>
+   <div class="scroll"><table><thead><tr><th>Skill</th><th class="n">${unit} for this level</th><th class="n">Weapons</th></tr></thead><tbody>${Array.from({length:Math.min(12,T-cur)},(_,i)=>cur+i).map(l=>`<tr><td>${l} → ${l+1}</td><td class="n">${gp(need(l)*(l===cur?left:1))}</td><td class="n">${(need(l)*(l===cur?left:1)/perW).toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+/* stamina */
+const hm=s=>{const m=String(s).match(/(\d+)\s*[:h.]\s*(\d+)?/);return m?(+m[1])*60+(+(m[2]||0)):NaN};
+function stamina(){
+  const c=Math.min(2520,hm($('stC').value)),t=Math.min(2520,hm($('stT').value));
+  if(!(c>=0&&t>=0)){$('stOut').innerHTML='<p class="err">Use hh:mm, like 36:20.</p>';return}
+  if(t<=c){$('stOut').innerHTML='<div class="figs">'+fig('Offline needed','0m','pos')+'</div><p class="note">You already have that much.</p>';return}
+  const norm=Math.max(0,Math.min(t,2340)-c),bonus=Math.max(0,t-Math.max(c,2340)),mins=10+norm*3+bonus*6;
+  const full=10+Math.max(0,2340-c)*3+Math.max(0,2520-Math.max(c,2340))*6;
+  $('stOut').innerHTML=`<div class="figs">${fig('Offline needed',dur(mins/60),'gold')}${fig('Ready at',at(mins/60))}${fig('To full 42:00',dur(full/60))}</div>
+   <p class="note">${gp(norm)} normal minutes at 3 min each + ${gp(bonus)} bonus minutes at 6 min each + 10 min delay. Times shown in your local time.</p>`;
+}
+/* blessings */
+function bless(){
+  const L=Math.max(1,v('blL'));
+  const R=L<=30?2000:L<120?200*(L-20):20000+75*(L-120),E=L<=30?2600:L<120?260*(L-20):26000+100*(L-120),T=L<=30?2000:L<270?200*(L-20):50000;
+  const rows=[['Regular blessing (each)',R],['Enhanced blessing (each)',E],['Twist of Fate',T],['5 regular',5*R],['Blessing of the Inquisition (5 at once, +10%)',Math.round(5*R*1.1)],['5 regular + 2 enhanced',5*R+2*E],['All 7 + Twist of Fate',5*R+2*E+T]];
+  $('blOut').innerHTML=`<div class="figs">${fig('All 7 + Twist of Fate',gp(5*R+2*E+T),'gold')}${fig('All 7',gp(5*R+2*E))}</div>
+   <table><thead><tr><th>Blessing</th><th class="n">Gold</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r[0]}</td><td class="n">${gp(r[1])}</td></tr>`).join('')}</tbody></table>
+   <p class="note">Red or black skulls pay full price and still drop items. Pilgrimage of Ashes gives a one-time 1,000 gp discount per regular blessing.</p>`;
+}
+/* leech */
+function leech(){
+  const D=v('leD'),P=v('leP')/100,N=Math.max(1,Math.round(v('leN'))),each=Math.ceil(D*P*(.1*N+.9)/N);
+  $('leOut').innerHTML=`<div class="figs">${fig('Per creature',gp(each))}${fig('Total this hit',gp(each*N),'gold')}${fig('If it were full leech',gp(Math.ceil(D*P)*N))}</div>
+   <table><thead><tr><th>Creatures</th><th class="n">Per creature</th><th class="n">Total</th></tr></thead><tbody>${[1,2,3,4,5,6,8,10].map(n=>{const e=Math.ceil(D*P*(.1*n+.9)/n);return `<tr${n===N?' class="gold"':''}><td>${n}</td><td class="n">${gp(e)}</td><td class="n">${gp(e*n)}</td></tr>`}).join('')}</tbody></table>`;
+}
+
+/* ---------- wire up ---------- */
+const calcs={share:['shL','shP'],level:['lvL','lvP','lvT','lvH'],train:['trV','trS','trC','trPct','trT','trW','trD','trE','trPr'],stamina:['stC','stT'],bless:['blL'],leech:['leD','leP','leN']};
+const fns={share,level,train,stamina,bless,leech};
+const saved=store.get('inputs',{});
+for(const [k,ids] of Object.entries(calcs))for(const id of ids){const e=$(id);
+  if(saved[id]!=null){if(e.type==='checkbox')e.checked=saved[id];else e.value=saved[id]}
+  e.addEventListener('input',()=>{saved[id]=e.type==='checkbox'?e.checked:e.value;store.set('inputs',saved);fns[k]()})}
+setInterval(()=>{if(!$('v-stamina').hidden)stamina()},60000);
+$('log').value=store.get('log',SAMPLE)||SAMPLE;
+Object.values(fns).forEach(f=>f());split();drawHist();
+const h=location.hash.slice(1);show(tabs.some(b=>b.dataset.v===h)?h:store.get('tab','split'));
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(tabs.some(b=>b.dataset.v===h))show(h)});
+}
+</script>
+</body>
+</html>
