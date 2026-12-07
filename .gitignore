@@ -10,3 +10,6 @@ out/
 *.log
 Thumbs.db
 desktop.ini
+
+# local tooling
+.claude/

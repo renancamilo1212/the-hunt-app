@@ -395,11 +395,13 @@ function wOptimize(voc, budget, reqs, g) {
     }
     sc += (s.dp.hp + s.dp.hpmana) * g.hp + (s.dp.mana + s.dp.hpmana) * g.mana + s.dp.cap * g.cap + s.dp.mit * g.mit + s.sk * g.skill + s.ll / .75 * g.ll + s.ml / .25 * g.ml + s.dmg * g.rev
       + SPK.reduce((a, k) => a + Math.min(2, s.conv[k] || 0), 0) * g.sp + PSK.reduce((a, k) => a + (s.conv[k] || 0), 0) * g.pass + Object.values(s.ves).reduce((a, b) => a + b, 0) * g.ves;
-    return { sc, met, used: s.used };
+    // tie-breaks after the goal: mitigation, then mana, then capacity
+    return { sc, met, used: s.used, tb: [s.dp.mit, s.dp.mana + s.dp.hpmana, s.dp.cap] };
   };
   const key = f => WIDS.map(id => f.has(id) ? 1 : 0).join('');
   let beam = [{ full: new Set(), ...score(new Set()) }], best = beam[0];
-  const better = (a, b) => a.met !== b.met ? a.met > b.met : a.sc > b.sc;
+  const cmp = (a, b) => a.met !== b.met ? b.met - a.met : Math.abs(a.sc - b.sc) > 1e-9 ? b.sc - a.sc : b.tb[0] - a.tb[0] || b.tb[1] - a.tb[1] || b.tb[2] - a.tb[2];
+  const better = (a, b) => cmp(a, b) < 0;
   for (let step = 0; step < 36 && beam.length; step++) {
     const seen = new Set(), next = [];
     for (const st of beam) for (const id of WIDS) {
@@ -407,12 +409,13 @@ function wOptimize(voc, budget, reqs, g) {
       const f = new Set(st.full); f.add(id); const k = key(f); if (seen.has(k)) continue; seen.add(k);
       const c = { full: f, ...score(f) }; next.push(c); if (better(c, best)) best = c;
     }
-    next.sort((a, b) => b.sc - a.sc); beam = next.slice(0, 120);
+    next.sort(cmp); beam = next.slice(0, 120);
   }
   // spend leftovers on the open slice worth the most per point
   const pts = {}; best.full.forEach(id => pts[id] = wCap(id)); const left = budget - best.used;
   if (left > 0) { const per = id => { const ded = W.slice[id][0]; return ded === 'hpmana' ? g.hp + g.mana : g[ded] || 0; };
-    const cand = WIDS.filter(id => !best.full.has(id) && isOpen(pts, id)).sort((a, b) => per(b) - per(a))[0]; if (cand) pts[cand] = Math.min(left, wCap(cand)); }
+    const TB = { mit: 3, mana: 2, hpmana: 2, cap: 1 }, tb = id => TB[W.slice[id][0]] || 0;
+    const cand = WIDS.filter(id => !best.full.has(id) && isOpen(pts, id)).sort((a, b) => per(b) - per(a) || tb(b) - tb(a))[0]; if (cand) pts[cand] = Math.min(left, wCap(cand)); }
   return { pts, met: best.met, unmet: reqs.filter(q => q.dom ? (wStats(pts, voc).eff[q.dom]) < q.pts : q.of.filter(id => isFull(pts, id)).length < q.need) };
 }
 let wo = store.get('wopt', { voc: 'knight', goal: 'dmg', rev: {}, ves: {}, sp: {}, pass: {}, skill: 0 }), woLast = null;
