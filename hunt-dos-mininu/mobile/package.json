@@ -1,7 +1,7 @@
 {
   "name": "hunt-dos-mininu-mobile",
   "private": true,
-  "version": "1.4.2",
+  "version": "1.4.3",
   "description": "Android build of Hunt dos Mininu (Capacitor wrapper around ../app)",
   "scripts": {
     "sync": "node sync.js && npx cap sync android",

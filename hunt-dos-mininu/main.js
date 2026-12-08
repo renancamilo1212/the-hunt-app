@@ -343,7 +343,7 @@ function makeTray(win, save) {
   tray.on('right-click', () => tray.popUpContextMenu(menu()));
   app.on('second-instance', open);
 }
-app.setAppUserModelId('com.huntdosmininu.app');
+app.setAppUserModelId(app.isPackaged ? 'com.huntdosmininu.app' : 'com.huntdosmininu.dev'); // dev runs (electron.exe) must not claim the real app's identity
 /* Windows names a notification's sender from the Start Menu shortcut carrying this app ID; without one it says "Electron".
    The installer makes that shortcut; the portable exe keeps its own pointed at itself (its file name changes each version). */
 function portableShortcut() {
