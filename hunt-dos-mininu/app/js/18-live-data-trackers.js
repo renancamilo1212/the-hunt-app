@@ -31,6 +31,7 @@ function notify(title, body, o = {}) {
   toast(title);
   if (kept.alertsOff) return;
   const snd = kept.stSound || 'win'; if (snd === 'chime') chime();
+  if (typeof mobLN !== 'undefined' && mobLN) return mobNotify(title, body, o.tool); // Android app
   const d = window.desk;
   if (d && d.notify) { pngIcon(o.icon).catch(() => '').then(icon => d.notify({ title, body: body || '', icon, tool: o.tool || '', silent: snd !== 'win' })).catch(() => {}); return; }
   try { const n = new Notification(title, { body: body || '', silent: snd !== 'win' }); n.onclick = () => window.desk && window.desk.focus && window.desk.focus(); } catch (e) {}

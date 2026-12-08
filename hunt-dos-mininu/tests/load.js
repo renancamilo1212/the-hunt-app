@@ -11,7 +11,7 @@ module.exports = function load() {
   };
   ctx.window = ctx; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(dir, '..', 'data.js'), 'utf8'), ctx);
-  const files = fs.readdirSync(dir).filter(f => f.endsWith('.js') && !/shell|render|suggest/.test(f)).sort();
+  const files = fs.readdirSync(dir).filter(f => f.endsWith('.js') && !/shell|render|suggest|mobile-notify/.test(f)).sort();
   // one script, so the test can reach let/const declarations
   const code = files.map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n') +
     '\n;({ parseLog, settle, shotNum, shotRows, shotParse, shotStats, num, expAt, SAMPLE, crParse, gearParse, prepMix, prepAdvice, parseKills, bestiNeed, gearScore, setGear: g => { gear = g; }, gearSuggest })';

@@ -1,7 +1,7 @@
 {
   "name": "hunt-dos-mininu-mobile",
   "private": true,
-  "version": "1.4.3",
+  "version": "1.5.0",
   "description": "Android build of Hunt dos Mininu (Capacitor wrapper around ../app)",
   "scripts": {
     "sync": "node sync.js && npx cap sync android",
@@ -10,6 +10,7 @@
   "dependencies": {
     "@capacitor/android": "^9.1.1",
     "@capacitor/cli": "^9.1.1",
-    "@capacitor/core": "^9.1.1"
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/local-notifications": "^9.0.0"
   }
 }

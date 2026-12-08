@@ -2,6 +2,17 @@
   "appId": "com.huntdosmininu.app",
   "appName": "Hunt dos Mininu",
   "webDir": "www",
-  "android": { "backgroundColor": "#262626", "overrideUserAgent": "HuntDosMininu/1.0 (android app)" },
-  "plugins": { "CapacitorHttp": { "enabled": true } }
+  "android": {
+    "backgroundColor": "#262626",
+    "overrideUserAgent": "HuntDosMininu/1.0 (android app)"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_hdm",
+      "iconColor": "#d4a640"
+    }
+  }
 }
