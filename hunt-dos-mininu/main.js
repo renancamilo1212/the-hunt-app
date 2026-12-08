@@ -1,15 +1,62 @@
-const { app, BrowserWindow, ipcMain, clipboard, shell, Menu, net, Tray, nativeImage, Notification, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, clipboard, shell, Menu, net, Tray, nativeImage, Notification, dialog, globalShortcut, screen, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const { execFile } = require('child_process');
+const crypto = require('crypto');
+
+/* error log: main-process crashes, renderer errors, gone processes → userData/logs/app.log (1 MB, one old copy kept) */
+const logFile = () => path.join(app.getPath('userData'), 'logs', 'app.log');
+function logErr(src, e) {
+  try {
+    const f = logFile(); fs.mkdirSync(path.dirname(f), { recursive: true });
+    if (fs.existsSync(f) && fs.statSync(f).size > 1 << 20) fs.renameSync(f, f + '.1');
+    fs.appendFileSync(f, `${new Date().toISOString()} [${src}] ${String(e && e.stack || e).slice(0, 4000)}\n`);
+  } catch {}
+}
+process.on('uncaughtException', e => logErr('main', e));
+process.on('unhandledRejection', e => logErr('main', e));
+ipcMain.on('log:write', (_e, src, msg) => logErr(String(src).slice(0, 20), String(msg)));
+ipcMain.handle('log:read', () => { try { return fs.readFileSync(logFile(), 'utf8').split('\n').slice(-300).join('\n'); } catch { return ''; } });
+ipcMain.handle('log:open', () => { const f = logFile(); try { fs.mkdirSync(path.dirname(f), { recursive: true }); if (!fs.existsSync(f)) fs.writeFileSync(f, ''); } catch {} return shell.openPath(f); });
+ipcMain.handle('log:clear', () => { try { fs.writeFileSync(logFile(), ''); } catch {} return true; });
+app.on('render-process-gone', (_e, _w, d) => logErr('renderer', 'gone: ' + d.reason + ' (' + d.exitCode + ')'));
+app.on('child-process-gone', (_e, d) => { if (d.reason !== 'clean-exit') logErr(d.type, 'gone: ' + d.reason); });
 
 const statePath = () => path.join(app.getPath('userData'), 'window.json');
-function loadState() { try { return JSON.parse(fs.readFileSync(statePath(), 'utf8')); } catch { return { width: 1280, height: 860 }; } }
+function loadState() {
+  let s; try { s = JSON.parse(fs.readFileSync(statePath(), 'utf8')); } catch { s = { width: 1280, height: 860 }; }
+  if (s.x != null) { // the monitor it was on may be gone: only reuse the spot if most of the window would still be on a screen
+    const wa = screen.getDisplayMatching({ x: s.x, y: s.y, width: s.width, height: s.height }).workArea;
+    const ix = Math.max(0, Math.min(s.x + s.width, wa.x + wa.width) - Math.max(s.x, wa.x)), iy = Math.max(0, Math.min(s.y + s.height, wa.y + wa.height) - Math.max(s.y, wa.y));
+    if (ix * iy < s.width * s.height * .5) { delete s.x; delete s.y; }
+  }
+  return s;
+}
 
-let tray = null, quitting = false, prefs = { tray: true, told: false };
+let tray = null, quitting = false, prefs = { tray: true, told: false, hotkey: 'CommandOrControl+Shift+H', cb: null }, trayInfo = { tip: '', boost: [], soon: [] }, compact = null, hotkeyOk = false;
+function setHotkey(win, k) {
+  globalShortcut.unregisterAll(); hotkeyOk = false;
+  if (!k) return true;
+  try { hotkeyOk = globalShortcut.register(k, () => { if (win.isVisible() && win.isFocused() && !win.isMinimized()) win.hide(); else { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } }); } catch { hotkeyOk = false; }
+  return hotkeyOk;
+}
+function setCompact(win, on, save) {
+  if (!!on === !!compact) return !!compact;
+  if (on) {
+    compact = { b: win.getNormalBounds(), max: win.isMaximized(), top: win.isAlwaysOnTop() };
+    if (compact.max) win.unmaximize();
+    const wa = screen.getDisplayMatching(compact.b).workArea, cb = prefs.cb || { width: 340, height: 460, x: wa.x + wa.width - 350, y: wa.y + 10 };
+    win.setMinimumSize(260, 200); win.setBounds(cb); win.setAlwaysOnTop(true, 'floating');
+  } else {
+    prefs.cb = win.getBounds(); const c = compact; compact = null;
+    win.setMinimumSize(420, 500); win.setBounds(c.b); if (c.max) win.maximize(); win.setAlwaysOnTop(c.top);
+  }
+  win.webContents.send('app:compact', !!compact); if (save) save();
+  return !!compact;
+}
 function createWindow() {
-  const s = loadState(); prefs = { tray: s.tray !== false, told: !!s.told };
+  const s = loadState(); prefs = { tray: s.tray !== false, told: !!s.told, hotkey: s.hotkey === undefined ? 'CommandOrControl+Shift+H' : s.hotkey, cb: s.cb || null };
   const win = new BrowserWindow({
     width: s.width, height: s.height, x: s.x, y: s.y, minWidth: 420, minHeight: 500,
     title: 'Hunt dos Mininu', backgroundColor: '#262626', autoHideMenuBar: true, show: !process.argv.includes('--hidden'), // started with Windows: straight to the tray
@@ -20,7 +67,14 @@ function createWindow() {
   if (s.max) win.maximize();
   win.setAlwaysOnTop(!!s.pin);
   win.loadFile(path.join(__dirname, 'app', 'index.html'));
-  const save = () => { const b = win.getNormalBounds(); fs.writeFileSync(statePath(), JSON.stringify({ ...b, max: win.isMaximized(), pin: win.isAlwaysOnTop(), ...prefs })); };
+  const save = () => { try {
+    const b = compact ? compact.b : win.getNormalBounds(), cb = compact ? win.getBounds() : prefs.cb;
+    fs.writeFileSync(statePath(), JSON.stringify({ ...b, max: compact ? compact.max : win.isMaximized(), pin: compact ? compact.top : win.isAlwaysOnTop(), ...prefs, cb }));
+  } catch (e) { logErr('main', e); } };
+  let st = 0; const later = () => { clearTimeout(st); st = setTimeout(save, 800); }; // saved while moving too, so a crash doesn't lose it
+  win.on('moved', later); win.on('resized', later); win.on('maximize', later); win.on('unmaximize', later);
+  setHotkey(win, prefs.hotkey);
+  cacheImages();
   win.on('close', e => {
     save();
     if (quitting || !prefs.tray) return;
@@ -36,20 +90,57 @@ function createWindow() {
   ipcMain.handle('clip:write', (_e, t) => { clipboard.writeText(String(t)); return true; });
   ipcMain.handle('pin:toggle', () => { win.setAlwaysOnTop(!win.isAlwaysOnTop()); return win.isAlwaysOnTop(); });
   ipcMain.handle('pin:get', () => win.isAlwaysOnTop());
+  ipcMain.handle('hotkey:get', () => ({ key: prefs.hotkey, ok: hotkeyOk }));
+  ipcMain.handle('hotkey:set', (_e, k) => { k = String(k || ''); const ok = setHotkey(win, k); if (ok || !k) { prefs.hotkey = k; save(); } else setHotkey(win, prefs.hotkey); return ok; });
+  ipcMain.handle('win:compact', (_e, on) => setCompact(win, on, save));
+  ipcMain.on('tray:info', (_e, i) => { if (i && typeof i === 'object') { trayInfo = { tip: String(i.tip || '').slice(0, 120), boost: (i.boost || []).slice(0, 3), soon: (i.soon || []).slice(0, 6) }; if (tray) tray.setToolTip(trayInfo.tip || 'Hunt dos Mininu'); } });
+  ipcMain.handle('notify', (_e, o) => {
+    if (!Notification.isSupported() || !o) return false;
+    let icon; try { if (o.icon && /^data:image\/png;base64,/.test(o.icon)) icon = nativeImage.createFromDataURL(o.icon); } catch {}
+    const n = new Notification({ title: String(o.title || '').slice(0, 120), body: String(o.body || '').slice(0, 300), icon: icon || path.join(__dirname, 'build', 'icon.png'), silent: !!o.silent });
+    n.on('click', () => { if (win.isMinimized()) win.restore(); win.show(); win.focus(); if (o.tool) win.webContents.send('app:nav', String(o.tool)); });
+    n.show(); return true;
+  });
 }
+app.on('will-quit', () => globalShortcut.unregisterAll());
+/* sprites and art (TibiaWiki, tibia.com) kept on disk: they show up instantly and offline. Everything else passes straight through. */
+const IMG_HOSTS = ['static.wikia.nocookie.net', 'static.tibia.com'];
+const sprDir = () => path.join(app.getPath('userData'), 'sprites');
+const sniff = b => b[0] === 0x47 && b[1] === 0x49 ? 'image/gif' : b[0] === 0x89 && b[1] === 0x50 ? 'image/png' : b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : b[0] === 0x52 && b[8] === 0x57 ? 'image/webp' : 'application/octet-stream';
+let cached = false;
+function cacheImages() {
+  if (cached) return; cached = true;
+  const pass = req => net.fetch(req, { bypassCustomProtocolHandlers: true });
+  session.defaultSession.protocol.handle('https', async req => {
+    let u; try { u = new URL(req.url); } catch { return pass(req); }
+    if (req.method !== 'GET' || !IMG_HOSTS.includes(u.hostname)) return pass(req);
+    const f = path.join(sprDir(), crypto.createHash('sha1').update(u.href).digest('hex'));
+    const hit = await fs.promises.readFile(f).catch(() => null), fresh = hit && Date.now() - fs.statSync(f).mtimeMs < 30 * 864e5;
+    const send = b => new Response(b, { status: 200, headers: { 'content-type': sniff(b), 'cache-control': 'max-age=86400' } });
+    if (fresh) return send(hit);
+    try {
+      const r = await net.fetch(u.href, { bypassCustomProtocolHandlers: true, headers: { 'User-Agent': 'HuntDosMininu/1.0 (desktop app)' } });
+      if (!r.ok) { if (hit) return send(hit); return new Response(null, { status: r.status }); }
+      const b = Buffer.from(await r.arrayBuffer());
+      if (b.length && b.length < 2 << 20) fs.promises.mkdir(sprDir(), { recursive: true }).then(() => fs.promises.writeFile(f, b)).catch(() => {});
+      return send(b);
+    } catch (e) { if (hit) return send(hit); return new Response(null, { status: 502 }); }
+  });
+}
+ipcMain.handle('sprites:size', async () => { try { const d = sprDir(), n = await fs.promises.readdir(d); let t = 0; for (const x of n) t += (await fs.promises.stat(path.join(d, x))).size; return { n: n.length, bytes: t }; } catch { return { n: 0, bytes: 0 }; } });
+ipcMain.handle('sprites:clear', async () => { try { await fs.promises.rm(sprDir(), { recursive: true, force: true }); } catch {} return true; });
 /* live data: only these hosts, https only, JSON only */
 const ALLOW = ['api.tibiadata.com', 'api.tibiamarket.top', 'tibia.fandom.com'];
 async function getJson(url) {
   const u = new URL(String(url));
   if (u.protocol !== 'https:' || !ALLOW.includes(u.hostname)) throw new Error('Host not allowed');
-  const r = await net.fetch(u.href, { headers: { 'User-Agent': 'HuntDosMininu/1.0 (desktop app)', Accept: 'application/json' } });
+  const r = await net.fetch(u.href, { bypassCustomProtocolHandlers: true, headers: { 'User-Agent': 'HuntDosMininu/1.0 (desktop app)', Accept: 'application/json' } });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }
 ipcMain.handle('net:get', (_e, url) => getJson(url));
 /* market item list (2.5 MB upstream), slimmed and cached for 7 days */
 const itemsPath = () => path.join(app.getPath('userData'), 'market-items-v4.json');
-const crypto = require('crypto');
 const wikiSprite = n => { if (!n) return ''; const f = n.replace(/ /g, '_') + '.gif', h = crypto.createHash('md5').update(f).digest('hex'); return `${h[0]}/${h.slice(0, 2)}/${encodeURIComponent(f)}`; }; // TibiaWiki image path
 ipcMain.handle('market:items', async (_e, force) => {
   try { const st = fs.statSync(itemsPath()); if (!force && Date.now() - st.mtimeMs < 7 * 864e5) return JSON.parse(fs.readFileSync(itemsPath(), 'utf8')); } catch {}
@@ -120,7 +211,7 @@ const imgCache = new Map();
 ipcMain.handle('net:img', async (_e, url) => {
   const u = new URL(String(url)); if (u.protocol !== 'https:' || u.hostname !== 'static.wikia.nocookie.net') throw new Error('Host not allowed');
   if (imgCache.has(u.href)) return imgCache.get(u.href);
-  const r = await net.fetch(u.href, { headers: { 'User-Agent': 'HuntDosMininu/1.0 (desktop app)' } }); if (!r.ok) throw new Error('HTTP ' + r.status);
+  const r = await net.fetch(u.href); if (!r.ok) throw new Error('HTTP ' + r.status); // via the sprite disk cache
   const b = Buffer.from(await r.arrayBuffer()); if (b.length > 512 << 10) throw new Error('Image too big');
   const d = `data:${(r.headers.get('content-type') || 'image/gif').split(';')[0]};base64,${b.toString('base64')}`; if (imgCache.size > 400) imgCache.clear(); imgCache.set(u.href, d); return d;
 });
@@ -160,6 +251,7 @@ function autoStart(on) {
   return app.getLoginItemSettings({ path: exePath(), args: ['--hidden'] }).openAtLogin;
 }
 ipcMain.handle('app:autostart', (_e, on) => autoStart(on));
+ipcMain.handle('app:version', () => app.getVersion());
 /* backup: every saved setting/timer/hunt to one JSON file and back */
 ipcMain.handle('data:export', async (_e, json) => {
   const r = await dialog.showSaveDialog({ title: 'Save Hunt dos Mininu backup', defaultPath: `hunt-dos-mininu-backup-${new Date().toISOString().slice(0, 10)}.json`, filters: [{ name: 'Backup', extensions: ['json'] }] });
@@ -194,15 +286,24 @@ function makeTray(win, save) {
   const img = nativeImage.createFromPath(path.join(__dirname, 'build', 'icon.png')).resize({ width: 16, height: 16 });
   tray = new Tray(img); tray.setToolTip('Hunt dos Mininu');
   const open = () => { if (win.isMinimized()) win.restore(); win.show(); win.focus(); };
+  const go = id => () => { open(); win.webContents.send('app:nav', id); };
   const menu = () => Menu.buildFromTemplate([
     { label: 'Open Hunt dos Mininu', click: open },
+    ...(trayInfo.boost.length ? [{ type: 'separator' }, ...trayInfo.boost.map(b => ({ label: String(b.label).slice(0, 80), click: go(b.tool === 'boss' ? 'boss' : 'boosthunt') }))] : []),
+    ...(trayInfo.soon.length ? [{ type: 'separator' }, { label: 'Boss timers', enabled: false }, ...trayInfo.soon.map(b => ({ label: '   ' + String(b).slice(0, 80), click: go('boss') }))] : []),
+    { type: 'separator' },
+    { label: 'Home', click: go('home') },
+    { label: 'Loot split (paste analyser)', click: go('split') },
+    { label: 'Search everything…  Ctrl+K', click: () => { open(); win.webContents.send('app:cmd', 'palette'); } },
+    { label: 'Compact overlay', type: 'checkbox', checked: !!compact, click: m => { if (m.checked) open(); setCompact(win, m.checked, save); } },
+    { type: 'separator' },
     { label: 'Keep on top of Tibia', type: 'checkbox', checked: win.isAlwaysOnTop(), click: m => { win.setAlwaysOnTop(m.checked); save(); } },
     { label: 'Close button hides to tray', type: 'checkbox', checked: prefs.tray, click: m => { prefs.tray = m.checked; save(); } },
     { label: 'Start with Windows (in the tray)', type: 'checkbox', checked: autoStart(), click: m => autoStart(m.checked) },
     { type: 'separator' },
     { label: 'Quit', click: () => { quitting = true; app.quit(); } }
   ]);
-  tray.on('click', open);
+  tray.on('click', open); tray.setToolTip(trayInfo.tip || 'Hunt dos Mininu');
   tray.on('right-click', () => tray.popUpContextMenu(menu()));
   app.on('second-instance', open);
 }

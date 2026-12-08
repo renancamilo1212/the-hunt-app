@@ -1,0 +1,66 @@
+const test = require('node:test'), assert = require('node:assert/strict');
+const A = require('./load')(), fx = n => require('./fixtures/' + n);
+
+test('shotNum fixes the pixel-font OCR mix-ups', () => {
+  assert.equal(A.shotNum('1,234'), 1234);
+  assert.equal(A.shotNum('6,OO4'), 6004);
+  assert.equal(A.shotNum('l2,5OO'), 12500);
+  assert.equal(A.shotNum('Z5O'), 250);
+  assert.equal(A.shotNum('lt234'), 1234);        // "t" read between digit groups = comma
+  assert.equal(A.shotNum('1.5k'), 1500);
+  assert.equal(A.shotNum('2kk'), 2e6);
+  assert.equal(A.shotNum('Amount'), null);
+  assert.equal(A.shotNum('Sell'), null);
+  assert.equal(A.shotNum('12,34'), null);          // broken grouping is not a number
+});
+
+test('loot split: parses the party hunt analyser', () => {
+  const p = A.parseLog(A.SAMPLE);
+  assert.equal(p.players.length, 4);
+  assert.equal(p.players[0].name, 'Mira Stoneveil');
+  assert.ok(p.players[0].leader);
+  assert.equal(p.players[0].balance, 4314210);
+  assert.equal(p.players[1].supplies, 712400);
+  assert.ok(Math.abs(p.hours - (1 + 34 / 60)) < 1e-9);
+  assert.equal(p.lootType, 'Leader');
+});
+
+test('loot split: settle pays everyone the same share', () => {
+  const ps = A.parseLog(A.SAMPLE).players.map(p => ({ name: p.name, adj: p.balance }));
+  const s = A.settle(ps);
+  assert.equal(s.total, 2707555);
+  assert.equal(s.share, Math.floor(2707555 / 4));
+  const net = Object.fromEntries(ps.map(p => [p.name, p.adj]));
+  s.tx.forEach(t => { net[t.from] -= t.amt; net[t.to] += t.amt; });
+  Object.values(net).forEach(v => assert.ok(Math.abs(v - s.share) <= 3, 'everyone ends at the share'));
+  assert.ok(s.tx.every(t => t.from === 'Mira Stoneveil'), 'only the leader pays');
+  assert.equal(s.tx.length, 3);
+});
+
+test('settle: nobody owes anything on an even hunt', () => {
+  assert.equal(A.settle([{ name: 'a', adj: 100 }, { name: 'b', adj: 100 }]).tx.length, 0);
+});
+
+test('market screenshot (real, Crystal Mace): 6 sell offers and the best buy offer', () => {
+  const p = A.shotParse(fx('market-real.json'));
+  assert.ok(p.found);
+  assert.equal(p.sell.length, 6);
+  p.sell.forEach(o => { if (!o.loose) assert.equal(o.amount * o.piece, o.total); });
+  assert.ok(p.sell.every((o, i, a) => !i || a[i - 1].piece <= o.piece), 'sell sorted cheapest first');
+  assert.equal(p.buy[0].piece, 6003);
+  assert.equal(p.buy[0].amount * p.buy[0].piece, p.buy[0].total);
+  assert.deepEqual([...p.sell.map(o => o.piece)], [18400, 18500, 19000, 19997, 19998, 19999]);
+});
+
+for (const f of ['details-side.json', 'details-stack.json'])
+  test('market Details view statistics: ' + f, () => {
+    const p = A.shotParse(fx(f));
+    assert.ok(p.stats, 'stats read');
+    assert.deepEqual({ ...p.stats.sell }, { n: 1234, hi: 5600, avg: 5012, lo: 4500 });
+    assert.deepEqual({ ...p.stats.buy }, { n: 987, hi: 5100, avg: 4876, lo: 3900 });
+    assert.equal(p.sell.length, 0);
+  });
+
+test('exp for level matches the Tibia formula', () => {
+  assert.equal(A.expAt(1), 0); assert.equal(A.expAt(2), 100); assert.equal(A.expAt(100), 15694800);
+});

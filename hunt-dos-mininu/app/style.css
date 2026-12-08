@@ -308,3 +308,45 @@ nav button:focus-visible{outline:1px dotted #c0c0c0;outline-offset:-4px}
 .stars{color:#f2b83b;letter-spacing:1px;white-space:nowrap}.stars i{color:#4a4a4a;font-style:normal}
 @media(max-width:1100px){.bbt{display:none}.bb{padding:2px}}
 a.btn{display:inline-flex;align-items:center;text-decoration:none}.lnk{display:flex;gap:6px;margin-top:5px}.btn.yt{color:#ff6b5e}.btn.yt:hover{color:#ff8f85}
+
+/* ---------- premium round: profile, home, palette, health, overlay ---------- */
+.mebtn{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:48px;padding:3px 12px;cursor:pointer;text-align:left;color:#c0c0c0;font:11px Verdana,sans-serif;
+  border:1px solid transparent;border-image:url(tibia/button-grey-up.png) 1 fill repeat;background:none;max-width:190px}
+.mebtn:hover{color:#fff}.mebtn:active{border-image-source:url(tibia/button-grey-down.png)}
+.mebtn b{color:#f2b83b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.mebtn small{color:#8f8f8f;font-size:10px;white-space:nowrap}
+.hdot{width:12px;height:12px;min-width:12px;padding:0;border-radius:50%;border:1px solid #000;background:#666;cursor:pointer;box-shadow:inset 0 1px 0 #ffffff40;display:inline-block;vertical-align:middle}
+.hdot.ok{background:#4cbb4f}.hdot.bad{background:#e0483e;animation:hpulse 1.6s infinite}.hdot.old{background:#d79b2b}.hdot.none{background:#666}
+@keyframes hpulse{50%{box-shadow:0 0 0 4px #e0483e33}}
+.pop{position:fixed;z-index:30;width:min(360px,calc(100vw - 16px));background:#232323;border:1px solid;border-color:#5a5a5a #0d0d0d #0d0d0d #5a5a5a;box-shadow:0 10px 30px #000a;padding:12px 14px;font-size:13px}
+.pop h4{margin:0 0 8px}.pop .pl2{display:flex;flex-wrap:wrap;gap:6px}.pop .btn small{color:#8f8f8f;font-weight:400}
+.modal{position:fixed;inset:0;z-index:40;background:#000b;display:grid;place-items:center;padding:16px}
+.modal.top{place-items:start center;padding-top:12vh}
+.mbox{width:min(560px,100%);max-height:84vh;overflow:auto;background:#232323;border:1px solid;border-color:#5a5a5a #0d0d0d #0d0d0d #5a5a5a;box-shadow:0 20px 60px #000;padding:18px 20px}
+.mbox h2{margin:4px 0 8px}.mfoot{margin-top:16px}
+.dots{display:flex;gap:6px}.dots i{width:24px;height:4px;background:#444}.dots i.on{background:var(--gold)}
+.chk{margin:6px 0 10px;padding-left:20px;line-height:1.8}.chk b{color:var(--gold)}
+kbd{font:11px Verdana,sans-serif;padding:1px 5px;border:1px solid #555;border-bottom-width:2px;background:#1b1b1b;color:#ddd}
+.pbox{padding:10px}.pbox #palQ{font-size:17px;padding:10px 12px}
+#palL{max-height:52vh;overflow:auto;margin-top:8px}
+.pi{display:flex;align-items:center;gap:10px;width:100%;padding:6px 10px;background:none;border:0;border-left:3px solid transparent;color:#ddd;font:13px "Segoe UI",sans-serif;text-align:left;cursor:pointer}
+.pi.on{background:#ffffff12;border-left-color:var(--gold);color:#fff}
+.pi .pt{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pi .pt small{color:#8f8f8f}.pi .pk{color:#8f8f8f;font-size:11px}
+.pi .ico{width:20px;height:20px;display:inline-grid;place-items:center}.pi .ico img{max-width:20px;max-height:20px}
+.pfoot{margin:8px 4px 0}
+.home{columns:2 330px;column-gap:14px}
+.home>.card{break-inside:avoid;margin:0 0 14px}.home>.card+.card{margin-top:0}
+.home .hname{display:block;font:600 24px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold);line-height:1.1}
+.home .figs{margin:10px 0}.home h4{margin:12px 0 4px}
+.qgo{display:grid;gap:8px}.qgo .btn{display:flex;align-items:center;gap:8px;justify-content:flex-start}.qgo .ico img{max-width:18px;max-height:18px}
+pre.log{max-height:220px;overflow:auto;background:#111;border:1px solid #000;padding:8px;font:11px/1.4 Consolas,monospace;white-space:pre-wrap;word-break:break-all;color:#d6a4a4}
+#mini{display:none}
+body.compact .shell{display:none}
+body.compact #mini{display:block;height:100%;overflow:auto;padding:8px 10px;font-size:13px}
+#mini .mtop{display:flex;align-items:center;gap:6px;margin-bottom:6px}#mini .mtop b{color:var(--gold);font:600 16px Bahnschrift,"Segoe UI",sans-serif}#mini .mtop small{color:#8f8f8f}
+#mini h4{margin:10px 0 4px;font-size:12px;color:var(--gold)}
+#mini .mrow{display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid #00000066}
+#mini .mrow>span:not(.spr){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mini .spr{width:24px;height:24px;flex:0 0 24px;object-fit:contain}
+.top .hdot{margin:0 2px}
+@media(max-width:1100px){.mebtn small{display:none}}
+@media(prefers-reduced-motion:reduce){.hdot.bad{animation:none}}
