@@ -344,7 +344,17 @@ function makeTray(win, save) {
   app.on('second-instance', open);
 }
 app.setAppUserModelId('com.huntdosmininu.app');
+/* Windows names a notification's sender from the Start Menu shortcut carrying this app ID; without one it says "Electron".
+   The installer makes that shortcut; the portable exe keeps its own pointed at itself (its file name changes each version). */
+function portableShortcut() {
+  const exe = process.env.PORTABLE_EXECUTABLE_FILE; if (!exe || process.platform !== 'win32') return;
+  const lnk = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Hunt dos Mininu.lnk');
+  try {
+    if (fs.existsSync(lnk)) { const cur = shell.readShortcutLink(lnk); if (cur.target === exe && cur.appUserModelId === 'com.huntdosmininu.app') return; const t = cur.target || ''; if (t && fs.existsSync(t) && !/Portable/i.test(t) && !t.startsWith(app.getPath('temp'))) return; } // leave an installed copy's shortcut alone
+    shell.writeShortcutLink(lnk, fs.existsSync(lnk) ? 'replace' : 'create', { target: exe, appUserModelId: 'com.huntdosmininu.app', icon: exe, iconIndex: 0, description: 'Hunt dos Mininu: Tibia toolkit' });
+  } catch (e) { logErr('shortcut', e); }
+}
 if (!app.requestSingleInstanceLock()) app.quit();
-else app.whenReady().then(createWindow);
+else app.whenReady().then(() => { portableShortcut(); createWindow(); });
 app.on('before-quit', () => { quitting = true; });
 app.on('window-all-closed', () => app.quit());
