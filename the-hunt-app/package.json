@@ -1,7 +1,7 @@
 {
   "name": "hunt-dos-mininu",
   "productName": "The Hunt App",
-  "version": "1.7.2",
+  "version": "1.7.3",
   "description": "Loot split and Tibia calculators for the squad",
   "main": "main.js",
   "author": "The Hunt App",
