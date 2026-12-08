@@ -53,7 +53,19 @@ tool('prep', 'Live', 'Hunt prep', `
   const gearHtml = !gear ? `<p class="note">${gearProg || 'Loading the equipment list from TibiaWiki (once, kept for two weeks)…'}</p>`
     : a.gear.length ? `<table class="ppg"><tbody>${a.gear.map(s => `<tr><th>${s.slot}</th><td>${s.top.map(({ it }) => `<div class="gi"><span>${esc(it.n)}</span> <small class="note">${gearRes(it)}${it.l ? ' · lvl ' + it.l : ''}</small></div>`).join('')}</td></tr>`).join('')}</tbody></table>`
     : '<p class="note">No gear with matching protection for your vocation and level.</p>';
-  out.innerHTML = `<div class="cols even"><div class="card"><h2>Damage you take</h2>${mix.take.map(([e, v]) => elBar(e, v, mt, Math.round(v) + '%')).join('') || '<p class="note">TibiaWiki lists no damage for these.</p>'}
+  // one creature picked: where to hunt it, ranked like Boosted hunt for your vocation and level
+  const one = prepSel.kind === 'mix' && list.length === 1 ? (list[0].c ? list[0].c.name : list[0].n) : '', spL = lvl || +kept.bhL || 100;
+  let spotsHtml = '';
+  if (one) {
+    const d = bhData[one];
+    if ((!d || Date.now() - d.t > 20 * 36e5) && !bhBusy && bhErrN !== one) setTimeout(() => bhLoad(one));
+    const all = d ? bhRank(d, spL, voc) : [], rows = all.slice(0, 5);
+    spotsHtml = `<div class="card"><h2>Where to hunt ${esc(one)} <small class="note">${d ? `${rows.length < all.length ? `best ${rows.length} of ${all.length}` : all.length} on TibiaWiki · level ${spL} ${esc(voc)}` : ''}</small></h2>
+      ${bhErrN === one ? `<p class="err">Could not reach TibiaWiki: ${bhErr}</p>` : !d ? `<p class="note">Looking up hunting places on TibiaWiki…</p>`
+      : rows.length ? bhTable(rows, voc) + (all.length > rows.length ? `<div class="row"><button class="btn sm" id="ppAllSp">See all ${all.length} spots</button></div>` : '')
+      : `<p class="note">TibiaWiki lists no hunting place for it.${d.cr && d.cr.where ? ' Where it lives: ' + esc(d.cr.where.slice(0, 300)) : ''}</p>`}</div>`;
+  }
+  out.innerHTML = spotsHtml + `<div class="cols even"><div class="card"><h2>Damage you take</h2>${mix.take.map(([e, v]) => elBar(e, v, mt, Math.round(v) + '%')).join('') || '<p class="note">TibiaWiki lists no damage for these.</p>'}
       <p class="note">Share of each creature's biggest hits by element, mixed by how often they appear${list.some(x => x.c && x.c.boss) && list.length > 1 ? ' (bosses count less)' : ''}.</p></div>
     <div class="card"><h2>They take extra from</h2>${mix.weak.map(([e, v]) => elBar(e, v, 150, `<span class="${v > 100 ? 'pos' : v < 100 ? 'neg' : ''}">${Math.round(v)}%</span>`)).join('')}
       <p class="note">100% = normal damage. Above is a weakness, below is a resistance.</p></div></div>
@@ -77,6 +89,8 @@ tool('prep', 'Live', 'Hunt prep', `
       const wk = Object.entries(c.weak).filter(([, v]) => v > 100).sort((p, q) => q[1] - p[1]).slice(0, 2).map(([e, v]) => `<span style="color:${ELC[e]}">${ELN[e].toLowerCase()} ${v}%</span>`).join(', ');
       return `<tr><td style="width:36px">${wikiSpr(c.name, '', 32)}</td><td>${esc(c.name)}${c.boss ? ' <small class="note">boss</small>' : ''}</td><td class="n">${gp(c.hp)}</td><td class="n">${gp(c.exp)}</td><td>${hits || '–'}</td><td>${wk || '–'}</td><td>${bestiCell(c)}</td></tr>`; }).join('')}</tbody></table></div>`;
   bossFix(out);
+  out.querySelectorAll('[data-pp]').forEach(x => x.onclick = () => prepSpot(x.dataset.pp));
+  if ($('ppAllSp')) $('ppAllSp').onclick = () => { bhPick = one; kept.bhL = String(spL); kept.bhV = voc; store.set('inputs', kept); ['bhL', 'bhV'].forEach(k => { const e = $(k); if (e) e.value = kept[k]; }); show('boosthunt'); rerun('boosthunt'); };
   $('ppImb').onclick = () => { const p = a.prot[0]; if (p) { const i = D.imbues.findIndex(m => m[0] === p.imb); kept.imN = String(i); kept.imT = '2'; store.set('inputs', kept); const e = $('imN'); if (e) { e.value = i; $('imT').value = 2; } } show('imbue'); rerun('imbue'); };
   $('ppMy').onclick = () => { kept.sgM = 'prep'; store.set('inputs', kept); const e = $('sgM'); if (e) e.value = 'prep'; show('mygear'); rerun('mygear'); };
   if ($('ppGear')) $('ppGear').onclick = () => { gear = null; gearLoad(true).then(() => rerun('prep')).catch(e => { prepErr = errMsg(e); rerun('prep'); }); run('prep'); };
