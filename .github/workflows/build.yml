@@ -1,16 +1,16 @@
 # Every push to main: test, build the Windows exe and the Android APK, and attach them to the release for the
-# version in hunt-dos-mininu/package.json (v1.3.2 etc.). The latest APK is always at
+# version in the-hunt-app/package.json (v1.3.2 etc.). The latest APK is always at
 # https://github.com/renancamilo1212/hunt-dos-mininu/releases/latest/download/TheHuntApp.apk (HuntDosMininu.apk too, for the old link)
 name: Build
 on:
   push:
     branches: [main]
-    paths: ['hunt-dos-mininu/**', '.github/workflows/**']
+    paths: ['the-hunt-app/**', '.github/workflows/**']
   workflow_dispatch:
 concurrency: { group: build, cancel-in-progress: true }
 permissions: { contents: write }
 defaults:
-  run: { working-directory: hunt-dos-mininu, shell: bash }
+  run: { working-directory: the-hunt-app, shell: bash }
 
 jobs:
   windows:
@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm, cache-dependency-path: hunt-dos-mininu/package-lock.json }
+        with: { node-version: 24, cache: npm, cache-dependency-path: the-hunt-app/package-lock.json }
       - run: npm ci
       - run: npm test
       - run: npx electron-builder --win nsis portable --publish never
@@ -26,7 +26,7 @@ jobs:
           V=$(node -p "require('./package.json').version")
           mkdir out && cp "dist/TheHuntApp-Portable-$V.exe" out/ && cp "dist/The Hunt App Setup $V.exe" "out/TheHuntApp-Setup-$V.exe"
       - uses: actions/upload-artifact@v4
-        with: { name: windows, path: hunt-dos-mininu/out/* }
+        with: { name: windows, path: the-hunt-app/out/* }
 
   android:
     runs-on: ubuntu-latest
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }   # versionCode = commit count, so every build installs over the last
       - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm, cache-dependency-path: hunt-dos-mininu/mobile/package-lock.json }
+        with: { node-version: 24, cache: npm, cache-dependency-path: the-hunt-app/mobile/package-lock.json }
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21, cache: gradle }
       - name: Signing key (same as the APK already on the phone, so updates keep your data)
@@ -44,7 +44,7 @@ jobs:
           mkdir -p ~/.android && echo "$KEY" | base64 -d > ~/.android/debug.keystore
       - run: cd mobile && npm ci && sh build-apk.sh
       - uses: actions/upload-artifact@v4
-        with: { name: android, path: hunt-dos-mininu/dist/*.apk }
+        with: { name: android, path: the-hunt-app/dist/*.apk }
 
   release:
     needs: [windows, android]
@@ -52,7 +52,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { path: hunt-dos-mininu/rel, merge-multiple: true }
+        with: { path: the-hunt-app/rel, merge-multiple: true }
       - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           V=$(node -p "require('./package.json').version")
