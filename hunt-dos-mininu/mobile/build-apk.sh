@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the Android APK: copies ../app in, syncs Capacitor, sets icons, runs Gradle. Output: dist/HuntDosMininu-<ver>.apk
+# Builds the Android APK: copies ../app in, syncs Capacitor, sets icons, runs Gradle. Output: dist/TheHuntApp-<ver>.apk
 set -e
 cd "$(dirname "$0")"
 A="$LOCALAPPDATA/Android"
@@ -11,5 +11,5 @@ npx cap sync android
 # icons are committed; regenerate with: powershell -File icons.ps1
 (cd android && if [ -n "$CI" ]; then sh gradlew assembleDebug --no-daemon -q; else ./gradlew.bat assembleDebug --no-daemon -q; fi)
 V=$(node -p "require('../package.json').version")
-mkdir -p ../dist && cp android/app/build/outputs/apk/debug/app-debug.apk "../dist/HuntDosMininu-$V.apk"
-echo "APK: dist/HuntDosMininu-$V.apk"
+mkdir -p ../dist && cp android/app/build/outputs/apk/debug/app-debug.apk "../dist/TheHuntApp-$V.apk"
+echo "APK: dist/TheHuntApp-$V.apk"

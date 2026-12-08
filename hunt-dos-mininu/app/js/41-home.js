@@ -1,14 +1,15 @@
 /* ---------- Home: your day at a glance ---------- */
 const dayStart = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return +d; };
 tool('home', 'Home', 'Home', `
-<div class="home">
+<div class="hwrap"><div class="home">
   <div class="card hme" id="hoMe"></div>
   <div class="card" id="hoBoost"></div>
   <div class="card" id="hoBoss"></div>
   <div class="card" id="hoToday"></div>
   <div class="card" id="hoAlerts"></div>
   <div class="card" id="hoGo"></div>
-</div>`, () => {
+</div>
+<a class="hcat card" href="https://buymeacoffee.com/firebass" target="_blank" rel="noopener" title="Buy me a coffee (opens your browser)"><b>Help me feed my cat!</b><img src="img/cat.jpg" alt="A black and white cat. Buy me a coffee"><span>Buy me a coffee</span></a></div>`, () => {
   const now = Date.now(), mine = n => me && n && n.toLowerCase() === me.name.toLowerCase();
   /* you */
   let lv7 = 0, lvLast = 0;

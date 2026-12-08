@@ -392,3 +392,10 @@ body.mobile .top{padding-top:max(10px,env(safe-area-inset-top))}
   .top{gap:8px}.top h1{font-size:17px}.top h1 img{display:none}#meBar .mebtn,#meBar button{padding-left:8px;padding-right:8px}
   .card h2{overflow-wrap:anywhere}.elb{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) max-content}}
 .tag{display:inline-block;padding:0 5px;border:1px solid var(--gold,#d4a640);border-radius:3px;color:var(--gold,#d4a640);font-size:10px;line-height:14px;vertical-align:1px}
+/* Home: cat photo on the right, links to Buy me a coffee */
+.hwrap{display:flex;gap:14px;align-items:flex-start}.hwrap>.home{flex:1;min-width:0}
+.hcat{flex:0 0 200px;position:sticky;top:0;display:block;padding:6px;text-align:center;text-decoration:none;color:var(--mute)}
+.hcat img{display:block;width:100%;height:auto;border-radius:3px}.hcat span{display:block;margin-top:6px;font-size:12px}
+.hcat:hover span,.hcat:focus-visible span{color:var(--gold)}
+@media(max-width:760px){.hwrap{flex-direction:column}.hcat{flex:none;width:200px;max-width:100%;margin:0 auto;position:static}}
+.hcat b{display:block;margin:2px 0 6px;color:var(--gold);font-size:13px}

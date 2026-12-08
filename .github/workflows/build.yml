@@ -1,6 +1,6 @@
 # Every push to main: test, build the Windows exe and the Android APK, and attach them to the release for the
 # version in hunt-dos-mininu/package.json (v1.3.2 etc.). The latest APK is always at
-# https://github.com/renancamilo1212/hunt-dos-mininu/releases/latest/download/HuntDosMininu.apk
+# https://github.com/renancamilo1212/hunt-dos-mininu/releases/latest/download/TheHuntApp.apk (HuntDosMininu.apk too, for the old link)
 name: Build
 on:
   push:
@@ -24,7 +24,7 @@ jobs:
       - run: npx electron-builder --win nsis portable --publish never
       - run: |
           V=$(node -p "require('./package.json').version")
-          mkdir out && cp "dist/HuntDosMininu-Portable-$V.exe" out/ && cp "dist/The Hunt App Setup $V.exe" "out/HuntDosMininu-Setup-$V.exe"
+          mkdir out && cp "dist/TheHuntApp-Portable-$V.exe" out/ && cp "dist/The Hunt App Setup $V.exe" "out/TheHuntApp-Setup-$V.exe"
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: hunt-dos-mininu/out/* }
 
@@ -56,6 +56,6 @@ jobs:
       - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           V=$(node -p "require('./package.json').version")
-          cp "rel/HuntDosMininu-$V.apk" rel/HuntDosMininu.apk
+          cp "rel/TheHuntApp-$V.apk" rel/TheHuntApp.apk && cp "rel/TheHuntApp-$V.apk" rel/HuntDosMininu.apk  # old link keeps working
           if gh release view "v$V" >/dev/null 2>&1; then gh release upload "v$V" rel/* --clobber
           else gh release create "v$V" rel/* --title "The Hunt App $V" --notes "$(git log -1 --format=%B | grep -v Co-Authored-By)" --target "$GITHUB_SHA"; fi
