@@ -3,6 +3,13 @@ const WAPI = 'https://tibia.fandom.com/api.php?format=json&formatversion=2&actio
 const EL = ['physical', 'fire', 'earth', 'energy', 'ice', 'holy', 'death', 'lifedrain', 'manadrain', 'drown'];
 const ELN = { physical: 'Physical', fire: 'Fire', earth: 'Earth', energy: 'Energy', ice: 'Ice', holy: 'Holy', death: 'Death', lifedrain: 'Life drain', manadrain: 'Mana drain', drown: 'Drown' };
 const ELC = { physical: '#b9b9b9', fire: '#ff7a2f', earth: '#62c34a', energy: '#b77bff', ice: '#69c8ff', holy: '#ffe27a', death: '#8f6b8f', lifedrain: '#e0483e', manadrain: '#4f74ff', drown: '#4fb7b0' };
+/* the client's own 9×9 element icons (as TibiaWiki's Damage Types page shows them) */
+const ELI = { physical: 'Physical Damage Icon', fire: 'Fire Damage Icon', earth: 'Poisoned Icon', energy: 'Electrified Icon', ice: 'Freezing Icon', holy: 'Holy Damage Icon', death: 'Cursed Icon', lifedrain: 'Life Drain Icon', manadrain: 'Mana Drain Icon', drown: 'Drowning Icon' };
+function elIco(e, cls = 'eli') {
+  const p = typeof bWiki !== 'undefined' && bWiki[ELI[e]];
+  if (!p && typeof wikiNeed === 'function') wikiNeed(Object.values(ELI), () => { rerun('prep'); if (window.miniDraw) miniDraw(); });
+  return p ? `<img class="${cls}" src="${esc(wikiImg(p))}" alt="" width="18" height="18">` : `<i class="${cls} sq" style="background:${ELC[e]}"></i>`;
+}
 const ATK = ['physical', 'fire', 'earth', 'energy', 'ice', 'holy', 'death'];
 const PROT = { fire: 'Dragon Hide', earth: 'Snake Skin', death: 'Lich Shroud', ice: 'Quara Scale', energy: 'Cloud Fabric', holy: 'Demon Presence' };
 const DMGIMB = { fire: 'Scorch', earth: 'Venom', ice: 'Frost', energy: 'Electrify', death: 'Reap' };

@@ -12,7 +12,7 @@ const imbCost = (name, tier = 2) => { // Market prices you've fetched in Imbueme
   for (let g = 0; g <= tier; g++) for (const [q, it] of m[3 + g]) { const p = prices[it]; if (!(p > 0)) return null; t += q * p; }
   return t;
 };
-const elBar = (e, v, max, txt) => `<div class="elb"><span class="eln"><i style="background:${ELC[e]}"></i>${ELN[e]}</span><span class="elt"><b style="width:${Math.max(2, Math.min(100, v / max * 100)).toFixed(1)}%;background:${ELC[e]}"></b></span><span class="elv">${txt}</span></div>`;
+const elBar = (e, v, max, txt) => `<div class="elb"><span class="eln">${elIco(e)}${ELN[e]}</span><span class="elt"><b style="width:${Math.max(2, Math.min(100, v / max * 100)).toFixed(1)}%;background:${ELC[e]}"></b></span><span class="elv">${txt}</span></div>`;
 function prepList() { // [{ n, w, c }] for what's selected
   if (prepSel.kind === 'spot') { const s = spotData[crKey(prepSel.page)]; return s ? s.cs.map(x => ({ n: x.n, w: x.w, c: crGet(x.n) })) : null; }
   return prepSel.list.map(x => ({ n: x.n, w: x.w, c: crGet(x.n) }));
@@ -64,7 +64,7 @@ tool('prep', 'Live', 'Hunt prep', `
       <h4>Gear with that protection</h4>${gearHtml}
       <div class="row"><button class="btn sm" id="ppImb">Open Imbuements</button>${gear ? '<button class="btn sm" id="ppGear">Refresh gear list</button>' : ''}</div></div>
     <div class="card"><h2>Hit with</h2>
-      ${a.best ? `<div class="adv big2"><i style="background:${ELC[a.best[0]]}"></i><b>${ELN[a.best[0]]}</b> <span class="note">${Math.round(a.best[1])}% damage</span></div>` : ''}
+      ${a.best ? `<div class="adv big2">${elIco(a.best[0], 'eli big')}<b>${ELN[a.best[0]]}</b> <span class="note">${Math.round(a.best[1])}% damage</span></div>` : ''}
       ${voc === 'sorcerer' || voc === 'druid' ? `<p class="note">${a.best ? `${ELN[a.best[0]]} spells and runes${a.best[0] === 'physical' ? '' : ''}.` : ''} Wand/rod of that element if you can.</p>` : a.elemImb ? `<div class="adv">Weapon imbuement: <b>${a.elemImb.imb}</b> <span class="note">(${ELN[a.elemImb.e].toLowerCase()} ${Math.round(a.elemImb.v)}% vs physical ${Math.round(Object.fromEntries(mix.weak).physical)}%)</span> ${cost(a.elemImb.imb)}</div>` : '<p class="note">Keep it physical: no element beats it here. Use Strike (crit) or Vampirism instead.</p>'}
       <h4>Charms</h4>
       ${a.charm ? `<div class="adv">Offence: <b>${ECHARM[a.charm[0]]}</b> <span class="note">(${ELN[a.charm[0]].toLowerCase()} ${Math.round(a.charm[1])}%)</span></div>` : ''}

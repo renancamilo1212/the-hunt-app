@@ -366,3 +366,6 @@ body.compact #mini{display:block;height:100%;overflow:auto;padding:8px 10px;font
 .bbar2{position:relative;height:12px;background:#151515;border:1px solid;border-color:#0b0b0b #5a5a5a #5a5a5a #0b0b0b}
 .bbar2 b{display:block;height:100%;background:linear-gradient(#ffd96a,#c99a2a)}.bbar2 i{position:absolute;top:-2px;bottom:-2px;width:1px;background:#fff8}
 .ppg th{width:7em;vertical-align:top;padding-top:8px}.ppg td{white-space:normal}.ppg .gi{line-height:1.35;padding:2px 0}
+.eli{width:18px;height:18px;image-rendering:pixelated;vertical-align:-4px;margin-right:2px;flex:0 0 18px}.eli.sq{display:inline-block;width:10px;height:10px;border:1px solid #000;vertical-align:0}
+.eli.big{width:27px;height:27px;flex-basis:27px}
+.eln{gap:4px}
