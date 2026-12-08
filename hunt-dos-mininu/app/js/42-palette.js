@@ -4,6 +4,7 @@ function palette() {
   const m = document.createElement('div'); m.id = 'pal'; m.className = 'modal top'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Search');
   m.innerHTML = `<div class="mbox pbox"><input id="palQ" placeholder="Tools, bosses, items, characters, actions…" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="palL"><div id="palL" role="listbox"></div><p class="note pfoot">↑↓ to move · Enter to open · Esc to close</p></div>`;
   document.body.appendChild(m);
+  if (!prepNames) prepNamesLoad().then(() => { if ($('pal')) draw(); }).catch(() => {});
   if (!mkItems) loadItems().then(() => { if ($('pal')) draw(); }).catch(() => {});
   const close = () => m.remove();
   const acts = () => [
@@ -19,6 +20,8 @@ function palette() {
     ...acts(),
     ...knownChars().map(c => ({ k: 'Character', t: c.name, s: c.level ? 'Level ' + c.level : '', go: () => { meSet(meFrom(c)); toast(`Now playing ${c.name}`); } })),
     ...bossNames().map(n => ({ k: 'Boss', t: n, go: () => { show('boss'); const i = $('bsB'); if (i) { i.value = n; i.dispatchEvent(new Event('input')); $('bsHits').innerHTML = ''; } } })),
+    ...(prepNames ? prepNames.sp.map(n => ({ k: 'Spot', t: n, s: 'hunt prep', go: () => prepSpot(n) })) : []),
+    ...(prepNames ? prepNames.cr.map(n => ({ k: 'Creature', t: n, s: 'hunt prep', go: () => prepCreature(n) })) : []),
     ...(mkItems || []).map(it => ({ k: 'Item', t: mkCap(it.name), go: () => { show('market'); const q = $('mkQ'); if (q) { q.value = it.name; q.dispatchEvent(new Event('input')); q.focus(); } } })),
   ];
   const score = (q, t) => { // prefix > word start > substring > fuzzy subsequence
@@ -26,7 +29,7 @@ function palette() {
     if (l.startsWith(q)) return 100 - l.length * .01; if (l.includes(' ' + q)) return 80 - l.length * .01; if (l.includes(q)) return 60 - l.length * .01;
     let i = 0; for (const ch of l) if (ch === q[i]) i++; return i === q.length ? 30 - l.length * .01 : 0;
   };
-  const KW = { Tool: 5, Action: 4, Character: 3, Boss: 2, Item: 1 };
+  const KW = { Tool: 5, Action: 4, Character: 3, Spot: 2.5, Boss: 2, Creature: 1.5, Item: 1 };
   let hits = [], sel = 0;
   const draw = () => {
     const q = $('palQ').value.trim().toLowerCase();

@@ -47,7 +47,7 @@ tool('home', 'Home', 'Home', `
   /* quick actions */
   $('hoGo').innerHTML = `<h2>Quick</h2><div class="qgo">
     <button class="btn" data-go="split">${ico('split')} Split loot</button><button class="btn" data-go="market">${ico('market')} Read a Market screenshot</button>
-    <button class="btn" data-go="boss">${ico('boss')} Log a boss kill</button><button class="btn" id="hoPal">Search everything <kbd>Ctrl K</kbd></button>
+    <button class="btn" data-go="boss">${ico('boss')} Log a boss kill</button><button class="btn" data-go="prep">${ico('prep')} Hunt prep</button><button class="btn" data-go="bestiary">${ico('bestiary')} Bestiary</button><button class="btn" id="hoPal">Search everything <kbd>Ctrl K</kbd></button>
     <button class="btn" id="hoMini">▣ Compact overlay</button></div>`;
   $('v-home').querySelectorAll('[data-go]').forEach(x => x.onclick = () => show(x.dataset.go));
   $('hoPal').onclick = () => palette(); $('hoMini').onclick = () => setMini(true);

@@ -41,6 +41,7 @@ tool('hunts', 'Trackers', 'Hunt history', `
   $('huPaste').onclick = async () => { try { const t = await readClip(); if (!t || !t.trim()) return toast('Clipboard is empty'); $('huLog').value = t; $('huX').value = ''; fill(); } catch (e) { $('huLog').focus(); toast('Press Ctrl+V'); } };
   $('huAdd').onclick = () => {
     const p = parseHunt($('huLog').value), sp = $('huS').value.trim();
+    if (p && p.party === 1) bestiAdd(p.t, parseKills($('huLog').value));
     if (!p) return toast('Paste an analyser first');
     if (!sp) { $('huS').focus(); return toast('Name the spawn'); }
     hunts = store.get('hunts', []); hunts.unshift({ id: uid(), t: p.t, spawn: sp, char: $('huC').value.trim(), hours: p.hours, profit: p.profit, xp: +$('huX').value || p.xp || 0, party: p.party });

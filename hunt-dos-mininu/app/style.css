@@ -350,3 +350,19 @@ body.compact #mini{display:block;height:100%;overflow:auto;padding:8px 10px;font
 .top .hdot{margin:0 2px}
 @media(max-width:1100px){.mebtn small{display:none}}
 @media(prefers-reduced-motion:reduce){.hdot.bad{animation:none}}
+/* hunt prep & bestiary */
+.elb{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.6em;gap:8px;align-items:center;padding:3px 0;font-size:13px}
+.eln{display:flex;align-items:center;gap:6px}.eln i{width:10px;height:10px;display:inline-block;border:1px solid #000}
+.elt{height:12px;background:#151515;border:1px solid;border-color:#0b0b0b #5a5a5a #5a5a5a #0b0b0b}.elt b{display:block;height:100%;opacity:.85}
+.elv{text-align:right;font-variant-numeric:tabular-nums}
+.pph{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.pph .hname{display:block;font:600 22px Bahnschrift,"Segoe UI",sans-serif;color:var(--gold)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 8px 2px 2px;background:#1b1b1b;border:1px solid;border-color:#0d0d0d #5a5a5a #5a5a5a #0d0d0d;font-size:12px}
+.chip .spr{width:24px;height:24px;object-fit:contain}.chip small{color:#8f8f8f}.chip.boss{border-color:#6b3b0d #b4762c #b4762c #6b3b0d}
+.chip .x{background:none;border:0;color:#aaa;cursor:pointer;font-size:14px;padding:0 2px}.chip .x:hover{color:var(--neg)}
+.adv{padding:4px 0}.adv b{color:var(--gold)}.adv.big2{display:flex;align-items:center;gap:8px;font-size:18px}.adv.big2 i{width:14px;height:14px;border:1px solid #000}
+.gi{padding:1px 0}.gi small{font-size:11px}
+.bbar2{position:relative;height:12px;background:#151515;border:1px solid;border-color:#0b0b0b #5a5a5a #5a5a5a #0b0b0b}
+.bbar2 b{display:block;height:100%;background:linear-gradient(#ffd96a,#c99a2a)}.bbar2 i{position:absolute;top:-2px;bottom:-2px;width:1px;background:#fff8}
+.ppg th{width:7em;vertical-align:top;padding-top:8px}.ppg td{white-space:normal}.ppg .gi{line-height:1.35;padding:2px 0}

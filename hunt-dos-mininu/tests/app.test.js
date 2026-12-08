@@ -64,3 +64,58 @@ for (const f of ['details-side.json', 'details-stack.json'])
 test('exp for level matches the Tibia formula', () => {
   assert.equal(A.expAt(1), 0); assert.equal(A.expAt(2), 100); assert.equal(A.expAt(100), 15694800);
 });
+
+/* ---------- hunt prep & bestiary ---------- */
+const W = fx('wiki-pages.json');
+test('creature page: max damage by element and weaknesses (Dragon Lord)', () => {
+  const c = A.crParse(W['Dragon Lord'], 'Dragon Lord');
+  assert.equal(c.name, 'Dragon Lord'); assert.equal(c.hp, 1900); assert.equal(c.exp, 2100);
+  assert.deepEqual({ ...c.dmg }, { physical: 230, fire: 440 });
+  assert.equal(c.weak.fire, 0); assert.equal(c.weak.ice, 110); assert.equal(c.weak.earth, 20);
+  assert.equal(c.diff, 'Medium'); assert.equal(c.boss, false);
+  assert.deepEqual([...A.bestiNeed(c)], [50, 500, 1000, 25]);
+});
+test('ability list fallback when a page has no Max Damage line', () => {
+  const src = W['Dragon Lord'].replace(/\| maxdmg[^\n]*\n/, '');
+  const c = A.crParse(src, 'Dragon Lord');
+  assert.equal(c.dmg.physical, 230); assert.equal(c.dmg.fire, 230); // biggest single fire hit (wave)
+});
+test('gear page: resistances, vocation, level (Fireborn Giant Armor)', () => {
+  const g = A.gearParse(W['Fireborn Giant Armor'], 'Fireborn Giant Armor');
+  assert.equal(g[0], 'Fireborn Giant Armor'); assert.equal(g[1], 'Body'); assert.equal(g[2], 100); assert.equal(g[3], 'knight');
+  assert.deepEqual({ ...g[5] }, { fire: 5, ice: -5 });
+  assert.equal(A.gearParse(W['Magic Plate Armor'], 'Magic Plate Armor'), null, 'no resist line → not protection gear');
+});
+test('prep: fire-heavy dragons → Dragon Hide, hit with ice', () => {
+  const c = A.crParse(W['Dragon Lord'], 'Dragon Lord'), mix = A.prepMix([{ c, w: 1 }]);
+  assert.equal(mix.take[0][0], 'fire');
+  assert.ok(Math.abs(mix.take[0][1] - 440 / 670 * 100) < 1e-6);
+  const a = A.prepAdvice(mix, 'knight', 300);
+  assert.equal(a.prot[0].imb, 'Dragon Hide');
+  assert.equal(a.best[0], 'ice'); assert.equal(a.elemImb.imb, 'Frost');
+  assert.ok(a.avoid.some(([e]) => e === 'fire'));
+  assert.equal(A.prepAdvice(mix, 'sorcerer', 300).best[0], 'ice');
+});
+test('prep: mixing creatures weights them', () => {
+  const dl = A.crParse(W['Dragon Lord'], 'Dragon Lord'), bb = A.crParse(W['Brimstone Bug'], 'Brimstone Bug');
+  const one = A.prepMix([{ c: dl, w: 1 }]), two = A.prepMix([{ c: dl, w: 1 }, { c: bb, w: 3 }]);
+  assert.ok(Object.fromEntries(two.take).fire < Object.fromEntries(one.take).fire);
+  assert.equal(two.n, 2);
+});
+test('analyser: Killed Monsters block → kills per creature', () => {
+  const t = `Session data: From 2026-12-08, 14:00:00 to 2026-12-08, 15:00:00
+Session: 01:00h
+Raw XP Gain: 1,000,000
+XP Gain: 1,500,000
+Loot: 400,000
+Supplies: 150,000
+Balance: 250,000
+Killed Monsters:
+  1,204x dragon lord
+  37x dragon
+  1x demon skeleton
+Looted Items:
+  12x gold coin`;
+  assert.deepEqual({ ...A.parseKills(t) }, { 'dragon lord': 1204, dragon: 37, 'demon skeleton': 1 });
+  assert.equal(Object.keys(A.parseKills(A.SAMPLE)).length, 0, 'party analyser has no kills');
+});
