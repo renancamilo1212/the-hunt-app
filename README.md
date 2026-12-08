@@ -2,8 +2,6 @@
 
 A Tibia toolkit for Windows and Android: loot splits, hunting spots, hunt prep, boss timers, market prices and a pile of calculators, all in one place.
 
-*(Formerly "Hunt dos Mininu".)*
-
 ## Download
 
 Always the latest version:
