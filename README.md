@@ -8,9 +8,9 @@ Always the latest version:
 
 | | |
 |---|---|
-| **Windows (portable, no install)** | [Releases](https://github.com/renancamilo1212/hunt-dos-mininu/releases/latest): `TheHuntApp-Portable-<version>.exe` |
-| **Windows (installer)** | [Releases](https://github.com/renancamilo1212/hunt-dos-mininu/releases/latest): `TheHuntApp-Setup-<version>.exe` |
-| **Android** | [TheHuntApp.apk](https://github.com/renancamilo1212/hunt-dos-mininu/releases/latest/download/TheHuntApp.apk) |
+| **Windows (portable, no install)** | [Releases](https://github.com/renancamilo1212/the-hunt-app/releases/latest): `TheHuntApp-Portable-<version>.exe` |
+| **Windows (installer)** | [Releases](https://github.com/renancamilo1212/the-hunt-app/releases/latest): `TheHuntApp-Setup-<version>.exe` |
+| **Android** | [TheHuntApp.apk](https://github.com/renancamilo1212/the-hunt-app/releases/latest/download/TheHuntApp.apk) |
 
 - Updates install over the top and keep your data.
 - The old `HuntDosMininu.apk` link still works.

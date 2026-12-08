@@ -1,6 +1,6 @@
 # Every push to main: test, build the Windows exe and the Android APK, and attach them to the release for the
 # version in the-hunt-app/package.json (v1.3.2 etc.). The latest APK is always at
-# https://github.com/renancamilo1212/hunt-dos-mininu/releases/latest/download/TheHuntApp.apk (HuntDosMininu.apk too, for the old link)
+# https://github.com/renancamilo1212/the-hunt-app/releases/latest/download/TheHuntApp.apk (HuntDosMininu.apk too, for the old link)
 name: Build
 on:
   push:
