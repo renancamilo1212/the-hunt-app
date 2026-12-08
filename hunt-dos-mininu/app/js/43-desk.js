@@ -73,7 +73,7 @@ if (window.desk && window.desk.onNav) window.desk.onNav((k, v) => {
 if (window.desk && window.desk.onCompact) window.desk.onCompact(on => { mini = !!on; document.body.classList.toggle('compact', mini); if (mini) miniDraw(); });
 
 /* Settings → Desktop and Diagnostics */
-const KEYN = k => String(k || '').replace('CommandOrControl', 'Ctrl').replace(/\+/g, ' + ');
+const KEYN = k => String(k || '').replace('CommandOrControl', 'Ctrl').replace('NumpadEnter', 'Numpad Enter').replace(/\+/g, ' + ');
 function deskSettings() {
   const d = window.desk;
   $('stSound').value = kept.stSound || 'win';
@@ -92,7 +92,7 @@ function deskSettings() {
         if (ev.key === 'Escape') return hk();
         const mods = [ev.ctrlKey && 'CommandOrControl', ev.altKey && 'Alt', ev.shiftKey && 'Shift'].filter(Boolean);
         if (!mods.length) { toast('Use Ctrl, Alt or Shift with it'); return hk(); }
-        const k = [...mods, ev.key.length === 1 ? ev.key.toUpperCase() : ev.key].join('+');
+        const k = [...mods, ev.code === 'NumpadEnter' ? 'NumpadEnter' : ev.key.length === 1 ? ev.key.toUpperCase() : ev.key].join('+');
         const ok = await d.hotkeySet(k); toast(ok ? 'Shortcut: ' + KEYN(k) : 'That one is taken, try another'); hk();
       };
       document.addEventListener('keydown', on, true);

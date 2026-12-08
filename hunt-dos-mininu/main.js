@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, clipboard, shell, Menu, net, Tray, nativeIm
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
-const { execFile } = require('child_process');
+const { execFile, spawn } = require('child_process');
 const crypto = require('crypto');
 
 /* error log: main-process crashes, renderer errors, gone processes → userData/logs/app.log (1 MB, one old copy kept) */
@@ -34,11 +34,47 @@ function loadState() {
   return s;
 }
 
-let tray = null, quitting = false, prefs = { tray: true, told: false, hotkey: 'CommandOrControl+Shift+H', cb: null }, trayInfo = { tip: '', boost: [], soon: [] }, compact = null, hotkeyOk = false;
+let tray = null, quitting = false, prefs = { tray: true, told: false, hotkey: 'Shift+NumpadEnter', cb: null }, trayInfo = { tip: '', boost: [], soon: [] }, compact = null, hotkeyOk = false;
+/* Numpad Enter: Windows' RegisterHotKey (what globalShortcut uses) can't tell it from the main Enter, so a tiny low-level keyboard
+   hook watches for it instead. It only listens for this one key combo and swallows it; it never reads or sends anything else. */
+const NP_HOOK = `Add-Type @'
+using System; using System.Runtime.InteropServices;
+public static class HdmHook {
+  delegate IntPtr Proc(int n, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] static extern IntPtr SetWindowsHookEx(int id, Proc p, IntPtr h, uint t);
+  [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr h, int n, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int k);
+  [DllImport("user32.dll")] static extern int GetMessage(out MSG m, IntPtr h, uint a, uint b);
+  [DllImport("kernel32.dll")] static extern IntPtr GetModuleHandle(string n);
+  [StructLayout(LayoutKind.Sequential)] public struct MSG { public IntPtr h; public uint m; public IntPtr w; public IntPtr l; public uint t; public int x; public int y; }
+  static Proc keep; static IntPtr hook; static int mods; static bool down;
+  static IntPtr Cb(int n, IntPtr w, IntPtr l) {
+    if (n >= 0 && Marshal.ReadInt32(l) == 13 && (Marshal.ReadInt32(l, 8) & 1) != 0) {
+      int m = (GetAsyncKeyState(0x10) < 0 ? 1 : 0) | (GetAsyncKeyState(0x11) < 0 ? 2 : 0) | (GetAsyncKeyState(0x12) < 0 ? 4 : 0);
+      bool press = (int)w == 0x100 || (int)w == 0x104;
+      if (m == mods || (!press && down)) { if (press && !down) Console.WriteLine("hit"); down = press; return (IntPtr)1; }
+    }
+    return CallNextHookEx(hook, n, w, l);
+  }
+  public static void Run(int m) { mods = m; keep = Cb; hook = SetWindowsHookEx(13, keep, GetModuleHandle(null), 0); Console.WriteLine("ready"); MSG msg; while (GetMessage(out msg, IntPtr.Zero, 0, 0) > 0) {} }
+}
+'@
+[HdmHook]::Run(__MODS__)`;
+let npProc = null;
+const npStop = () => { if (npProc) { try { npProc.kill(); } catch {} npProc = null; } };
+function npStart(k, toggle) {
+  const mods = (/Shift/.test(k) ? 1 : 0) | (/Control|Ctrl/.test(k) ? 2 : 0) | (/Alt/.test(k) ? 4 : 0);
+  const p = npProc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(NP_HOOK.replace('__MODS__', mods), 'utf16le').toString('base64')], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+  p.stdout.on('data', d => { if (/hit/.test(String(d))) toggle(); });
+  p.on('exit', code => { if (npProc === p) { npProc = null; if (!quitting) setTimeout(() => { if (!npProc && prefs.hotkey === k) npStart(k, toggle); }, 3000); } }); // keep it alive
+  p.on('error', e => logErr('hotkey', e));
+}
 function setHotkey(win, k) {
-  globalShortcut.unregisterAll(); hotkeyOk = false;
+  globalShortcut.unregisterAll(); npStop(); hotkeyOk = false;
   if (!k) return true;
-  try { hotkeyOk = globalShortcut.register(k, () => { if (win.isVisible() && win.isFocused() && !win.isMinimized()) win.hide(); else { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } }); } catch { hotkeyOk = false; }
+  const toggle = () => { if (win.isVisible() && win.isFocused() && !win.isMinimized()) win.hide(); else { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } };
+  if (/NumpadEnter$/.test(k)) { npStart(k, toggle); return hotkeyOk = true; }
+  try { hotkeyOk = globalShortcut.register(k, toggle); } catch { hotkeyOk = false; }
   return hotkeyOk;
 }
 function setCompact(win, on, save) {
@@ -56,7 +92,7 @@ function setCompact(win, on, save) {
   return !!compact;
 }
 function createWindow() {
-  const s = loadState(); prefs = { tray: s.tray !== false, told: !!s.told, hotkey: s.hotkey === undefined ? 'CommandOrControl+Shift+H' : s.hotkey, cb: s.cb || null };
+  const s = loadState(); prefs = { tray: s.tray !== false, told: !!s.told, hotkey: s.hotkey === undefined || (s.hotkey === 'CommandOrControl+Shift+H' && !s.hkv) ? 'Shift+NumpadEnter' : s.hotkey, hkv: 1, cb: s.cb || null }; // 1.3.2: the old default moves to Shift + Numpad Enter, once
   const win = new BrowserWindow({
     width: s.width, height: s.height, x: s.x, y: s.y, minWidth: 420, minHeight: 500,
     title: 'Hunt dos Mininu', backgroundColor: '#262626', autoHideMenuBar: true, show: !process.argv.includes('--hidden'), // started with Windows: straight to the tray
@@ -102,7 +138,7 @@ function createWindow() {
     n.show(); return true;
   });
 }
-app.on('will-quit', () => globalShortcut.unregisterAll());
+app.on('will-quit', () => { globalShortcut.unregisterAll(); npStop(); });
 /* sprites and art (TibiaWiki, tibia.com) kept on disk: they show up instantly and offline. Everything else passes straight through. */
 const IMG_HOSTS = ['static.wikia.nocookie.net', 'static.tibia.com'];
 const sprDir = () => path.join(app.getPath('userData'), 'sprites');
