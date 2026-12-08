@@ -35,7 +35,7 @@ jobs:
         with: { fetch-depth: 0 }   # versionCode = commit count, so every build installs over the last
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm, cache-dependency-path: hunt-dos-mininu/mobile/package-lock.json }
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21, cache: gradle }
       - name: Signing key (same as the APK already on the phone, so updates keep your data)
         env: { KEY: '${{ secrets.ANDROID_DEBUG_KEYSTORE }}' }

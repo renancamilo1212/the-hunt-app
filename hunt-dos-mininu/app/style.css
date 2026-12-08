@@ -385,3 +385,9 @@ body.compact #mini{display:block;height:100%;overflow:auto;padding:8px 10px;font
 /* Android build (mobile/sync.js tags <body class="mobile">): no overlay or always-on-top on a phone */
 body.mobile #pinBtn,body.mobile #hoMini,body.mobile #stMini{display:none!important}
 body.mobile .top{padding-top:max(10px,env(safe-area-inset-top))}
+/* phones: paired cards stack, wide tables scroll inside their card, the top bar keeps the page title (boosted icons live on Home) */
+@media(max-width:760px){.cols.even{grid-template-columns:minmax(0,1fr)}.cols.even>.card+.card{margin-top:0}
+  .card table{display:block;overflow-x:auto;max-width:100%}
+  .top{flex-wrap:wrap}.top #boostBar{display:none}.top h1{flex:1;min-width:0;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .top{gap:8px}.top h1{font-size:17px}.top h1 img{display:none}#meBar .mebtn,#meBar button{padding-left:8px;padding-right:8px}
+  .card h2{overflow-wrap:anywhere}.elb{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) max-content}}

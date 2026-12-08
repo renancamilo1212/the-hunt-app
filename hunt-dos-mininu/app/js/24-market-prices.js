@@ -9,7 +9,10 @@ function itemName(n, wiki) {
 }
 async function loadItems(force) {
   if (mkItems && !force) return mkItems;
-  const raw = window.desk && window.desk.marketItems ? await window.desk.marketItems(force) : (await getJ(MK + 'item_metadata')).map(x => [x.id, x.name, x.tier > 0 ? x.tier : 0, 0, '', x.category]);
+  const npcs = (l, dir) => (l || []).filter(n => !n.currency_object_type_id && n.price > 0).sort((p, q) => dir * (q.price - p.price)).map(n => [n.name, n.location, n.price]).filter((n, i, l) => l.findIndex(x => x[0] === n[0] && x[2] === n[2]) === i);
+  const raw = window.desk && window.desk.marketItems ? await window.desk.marketItems(force) : (await getJ(MK + 'item_metadata')).map(x => { // same shape main.js builds (Android app)
+    const buy = npcs(x.npc_buy, 1), sell = npcs(x.npc_sell, -1), b = buy[0];
+    return [x.id, x.name, x.tier > 0 ? x.tier : 0, b ? b[2] : 0, b ? b[0] + ', ' + b[1] : '', x.category || '', wikiPath(x.wiki_name), buy.slice(0, 6), sell.slice(0, 4), x.wiki_name || '']; });
   return mkItems = raw.map(([id, name, cls, npc, npcAt, cat, spr, buy, sell, wiki]) => ({ id, name: itemName(name, wiki), cls, npc, npcAt, cat, spr, buy: buy || [], sell: sell || [], wiki: wiki || '' }));
 }
 /* hover card: full detail for an item in the search hits or the watchlist */
