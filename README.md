@@ -13,7 +13,6 @@ Always the latest version:
 | **Android** | [TheHuntApp.apk](https://github.com/renancamilo1212/the-hunt-app/releases/latest/download/TheHuntApp.apk) |
 
 - Updates install over the top and keep your data.
-- The old `HuntDosMininu.apk` link still works.
 - The version you're on is shown under the app name in the menu.
 
 ## What's in it
