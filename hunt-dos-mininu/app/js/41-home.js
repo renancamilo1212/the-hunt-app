@@ -16,7 +16,7 @@ tool('home', 'Home', 'Home', `
   else if (me && window.desk && window.desk.shotList && !lvBusy && lvShots === null) lvLoad().then(() => rerun('home'));
   $('hoMe').innerHTML = me && me.name ? `<div class="tiph"><div><small class="note">Playing</small><b class="hname">${esc(me.name)}</b><small>${me.level ? 'Level ' + me.level : 'Level unknown'} ${esc((VOCS.find(v => v[0] === me.voc) || [, ''])[1])}${me.world ? ' · ' + esc(me.world) : ''}</small></div></div>
     <div class="figs">${fig('Levels this week', lv7 ? '+' + lv7 : '0', lv7 ? 'pos' : '')}${fig('Last level-up', lvLast ? agoS(lvLast) : '–')}${me.level ? fig('Exp to next', gp(expAt(me.level + 1) - expAt(me.level))) : ''}</div>
-    <div class="row"><button class="btn sm" id="hoSw">Switch character</button><button class="btn sm" data-go="levels">Level history</button></div>`
+    <div class="row"><button class="btn sm" id="hoSw">Switch character</button><button class="btn sm" data-go="levels">Level history</button><button class="btn sm" data-go="mygear">Suggested gear</button></div>`
     : `<h2>Welcome</h2><p class="note">Tell the app who you play and every tool fills itself in.</p><div class="row"><button class="btn pri" id="hoSet">Set up</button></div>`;
   if ($('hoSw')) $('hoSw').onclick = ev => { ev.stopPropagation(); mePop(); };
   if ($('hoSet')) $('hoSet').onclick = setupWizard;

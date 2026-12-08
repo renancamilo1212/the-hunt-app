@@ -77,30 +77,89 @@ async function prepNamesLoad() {
   } finally { prepNamesBusy = false; }
   return prepNames;
 }
-/* protection gear: every wearable with a "resist" line (about 800 pages, read 50 at a time, kept 14 days) */
-const GEAR_CATS = ['Armors', 'Helmets', 'Legs', 'Boots', 'Shields', 'Spellbooks', 'Quivers', 'Amulets_and_Necklaces', 'Rings'];
-let gear = store.get('gear', null), gearBusy = false, gearProg = '';
-function gearParse(src, title) {
-  const f = wikiBox(src), r = {}; String(f.resist || '').replace(/([a-z ]+?)\s*([+-]\d+(?:\.\d+)?)\s*%/gi, (m, e, v) => { e = e.trim().toLowerCase().replace(/^.*\b(physical|fire|earth|energy|ice|holy|death|life ?drain|mana ?drain|drown)$/, '$1').replace(' ', ''); if (EL.includes(e)) r[e] = +v; });
-  if (!Object.keys(r).length) return null;
+/* equipment: every wearable and weapon on TibiaWiki (about 1,500 pages, read 50 at a time, kept 14 days) */
+const GEAR_CATS = { Armors: 'armor', Helmets: 'helmet', Legs: 'legs', Boots: 'boots', Shields: 'shield', Spellbooks: 'book', Quivers: 'quiver', Amulets_and_Necklaces: 'amulet', Rings: 'ring',
+  Sword_Weapons: 'sword', Axe_Weapons: 'axe', Club_Weapons: 'club', Fist_Fighting_Weapons: 'fist', Distance_Weapons: 'dist', Wands: 'wand', Rods: 'rod', Ammunition: 'ammo' };
+const GSLOT = { helmet: 'Helmet', amulet: 'Amulet', armor: 'Armor', legs: 'Legs', boots: 'Boots', ring: 'Ring', sword: 'Weapon', axe: 'Weapon', club: 'Weapon', fist: 'Weapon', dist: 'Weapon', wand: 'Weapon', rod: 'Weapon', shield: 'Off-hand', book: 'Off-hand', quiver: 'Off-hand', ammo: 'Ammo' };
+const GORDER = ['Weapon', 'Off-hand', 'Ammo', 'Helmet', 'Amulet', 'Armor', 'Legs', 'Ring', 'Boots'];
+const ATTR = { 'sword fighting': 'sword', 'axe fighting': 'axe', 'club fighting': 'club', 'distance fighting': 'dist', 'fist fighting': 'fist', 'magic level': 'ml', shielding: 'shield', speed: 'speed' };
+const SKN = { sword: 'sword', axe: 'axe', club: 'club', dist: 'distance', fist: 'fist', ml: 'magic level', shield: 'shielding', speed: 'speed' };
+let gear = store.get('gear5', null), gearBusy = false, gearProg = '';
+function gearParse(src, title, kind) {
+  if (/\((?:un)?(?:equipped|used|active|activated|charged|uncharged|worn)\)/i.test(title)) return null; // item states, not items
+  const f = wikiBox(src), n = v => { const m = String(v || '').replace(/,/g, '').match(/-?\d+(?:\.\d+)?/); return m ? +m[0] : 0; }, r = {}, b = {}, ea = {}; // first number: "40 (16)" is 40
+  String(f.resist || '').replace(/([a-z ]+?)\s*([+-]\d+(?:\.\d+)?)\s*%/gi, (m, e, v) => { e = e.trim().toLowerCase().replace(/^.*\b(physical|fire|earth|energy|ice|holy|death|life ?drain|mana ?drain|drown)$/, '$1').replace(' ', ''); if (EL.includes(e)) r[e] = +v; });
+  String(f.attrib || '').split(',').forEach(x => { const m = x.trim().toLowerCase().match(/^([a-z ]+?)\s*\+\s*(\d+)\s*$/); if (m && ATTR[m[1]]) b[ATTR[m[1]]] = +m[2]; });
+  String(f.elementattack || '').replace(/([a-z]+)\s*\+?\s*(\d+)/gi, (m, e, v) => { e = e.toLowerCase(); if (EL.includes(e)) ea[e] = +v; });
   const vr = String(f.vocrequired || '').toLowerCase(), voc = !vr || /none|all|--/.test(vr) ? '' : VOCS.map(v => v[0]).filter(v => vr.includes(v.replace(/er$/, '')) || vr.includes(v)).join(',');
-  return [wikiClean(f.name) || title, wikiClean(f.slot) || wikiClean(f.primarytype), +wikiClean(f.levelrequired) || 0, voc, +wikiClean(f.armor) || 0, r, +wikiClean(f.imbueslots) || 0];
+  const dr = String(f.damagerange || '').match(/(\d+)\s*-\s*(\d+)/);
+  const it = { n: wikiClean(f.name) || title, k: kind, l: n(f.levelrequired), v: voc, a: n(f.armor), r, i: n(f.imbueslots), b, at: n(f.attack), df: n(f.defense), ea, h: /two|both/i.test(f.hands || f.slot || '') ? 2 : 1, dt: wikiClean(f.damagetype).toLowerCase(), dm: dr ? (+dr[1] + +dr[2]) / 2 : 0, am: n(f.atk_mod), u: n(f.upgradeclass), st: wikiClean(f.secondarytype).toLowerCase(), wt: wikiClean(f.weapontype).toLowerCase(),
+    q: /^yes/i.test(f.marketable || '') || /Dropped By\|[^}\s]/i.test(f.droppedby || '') || (wikiClean(f.buyfrom) && !/^-+$/.test(wikiClean(f.buyfrom))) ? 0 : 1 }; // q: not on the market, not dropped, not sold = event/oddity
+  if (['sword', 'axe', 'club', 'fist'].includes(kind) && it.wt && !it.wt.includes(kind)) return null; // e.g. Throwing Axe is filed under axes but thrown
+  if (!it.a && !it.at && !it.dm && !it.am && !Object.keys(r).length && !Object.keys(b).length && !Object.keys(ea).length && !['ring', 'amulet', 'quiver', 'book'].includes(kind)) return null; // decorative / quest junk
+  Object.keys(it).forEach(k => { const v = it[k]; if (v === 0 || v === '' || (v && typeof v === 'object' && !Object.keys(v).length)) delete it[k]; });
+  it.n = it.n || title; it.k = kind; it.h = it.h || 1; return it;
 }
 async function gearLoad(force) {
   if (gearBusy || (!force && gear && Date.now() - gear.t < 14 * 864e5)) return gear; gearBusy = true;
+  const tick = () => { rerun('prep'); rerun('mygear'); };
   try {
-    const titles = [];
-    for (const c of GEAR_CATS) { gearProg = 'Listing ' + c.replace(/_/g, ' ').toLowerCase() + '…'; rerun('prep'); let cont = ''; for (let k = 0; k < 5; k++) { const j = await getJ(`${WAPI}&list=categorymembers&cmtitle=Category:${c}&cmlimit=500&cmtype=page&cmnamespace=0${cont}`); (j.query.categorymembers || []).forEach(m => titles.push(m.title)); if (!j.continue) break; cont = '&cmcontinue=' + encodeURIComponent(j.continue.cmcontinue); } }
-    const u = [...new Set(titles)], items = [];
+    const kindOf = {};
+    for (const [c, k] of Object.entries(GEAR_CATS)) { gearProg = 'Listing ' + c.replace(/_/g, ' ').toLowerCase() + '…'; tick(); let cont = ''; for (let q = 0; q < 5; q++) { const j = await getJ(`${WAPI}&list=categorymembers&cmtitle=Category:${c}&cmlimit=500&cmtype=page&cmnamespace=0${cont}`); (j.query.categorymembers || []).forEach(m => { if (!kindOf[m.title] && !/ Weapons$|^Ammunition$/.test(m.title)) kindOf[m.title] = k; }); if (!j.continue) break; cont = '&cmcontinue=' + encodeURIComponent(j.continue.cmcontinue); } }
+    const u = Object.keys(kindOf), items = [];
     for (let i = 0; i < u.length; i += 50) {
-      gearProg = `Reading gear ${Math.min(u.length, i + 50)} / ${u.length}…`; rerun('prep');
+      gearProg = `Reading equipment ${Math.min(u.length, i + 50)} / ${u.length}…`; tick();
       const j = await getJ(`${WAPI}&prop=revisions&rvprop=content&rvslots=main&titles=${encodeURIComponent(u.slice(i, i + 50).join('|'))}`);
-      (j.query.pages || []).forEach(p => { const g = p.revisions && gearParse(p.revisions[0].slots.main.content, p.title); if (g) items.push(g); });
+      (j.query.pages || []).forEach(p => { const g = p.revisions && /\{\{Infobox Object/i.test(p.revisions[0].slots.main.content) && gearParse(p.revisions[0].slots.main.content, p.title, kindOf[p.title]); if (g) items.push(g); });
     }
-    gear = { t: Date.now(), items }; store.set('gear', gear);
-  } finally { gearBusy = false; gearProg = ''; }
+    gear = { t: Date.now(), items }; store.set('gear5', gear); try { ['gear', 'gear2', 'gear3', 'gear4'].forEach(k => localStorage.removeItem('hdm.' + k)); } catch (e) {}
+  } finally { gearBusy = false; gearProg = ''; tick(); }
   return gear;
 }
+/* what suits a vocation: its weapons and off-hand, and the skill its gear should raise */
+const VOCG = { knight: { w: ['sword', 'axe', 'club'], off: ['shield'], sk: null }, paladin: { w: ['dist'], off: ['quiver', 'shield'], sk: 'dist', ammo: 1 }, sorcerer: { w: ['wand'], off: ['book'], sk: 'ml' }, druid: { w: ['rod'], off: ['book'], sk: 'ml' }, monk: { w: ['fist'], off: [], sk: 'fist' } };
+function gearScore(it, voc, o = {}) { // bigger is better; o.skill = knight weapon skill, o.take = damage mix (%), o.prot = protection only
+  const g = VOCG[voc] || VOCG.knight, sk = g.sk || o.skill || 'sword', b = it.b || {}, r = it.r || {};
+  const res = o.take ? Object.entries(r).reduce((a, [e, v]) => a + (o.take[e] || 0) * v / 100, 0) : Object.values(r).reduce((a, v) => a + (v > 0 ? v * .12 : v * .3), 0);
+  if (o.prot) return res;
+  const kind = it.k;
+  if (GSLOT[kind] === 'Weapon') {
+    if (kind === 'wand' || kind === 'rod') return (it.dm || 0) + 12 * (b.ml || 0) + 4 * (it.i || 0) + (it.u || 0);
+    if (kind === 'dist') { const am = o.ammo || {}, base = !/bow/.test(it.st || '') ? .6 * (it.at || 0) : (it.at || 0) + ((/cross/.test(it.st) ? am.bolt : am.arrow) || 40); // bows fire ammo, the rest are thrown
+      return (base + 2.5 * (it.am || 0) + 3 * (b.dist || 0) + 2 * (it.i || 0) + (it.u || 0) + res) * (it.q ? .5 : 1); }
+    const ea = Object.values(it.ea || {}).reduce((a, v) => a + v, 0);
+    return ((it.at || 0) + ea + 3 * (b[kind] || 0) + (it.h === 1 ? .25 * (it.df || 0) : 0) + 2 * (it.i || 0) + (it.u || 0) + res) * (it.q ? .5 : 1);
+  }
+  if (kind === 'ammo') return ((it.at || 0) + Object.values(it.ea || {}).reduce((a, v) => a + v, 0)) * (it.q ? .5 : 1);
+  return (it.q ? .5 : 1) * (1.5 * (it.a || 0) + (kind === 'shield' ? .5 * (it.df || 0) : 0) + 4 * (b[sk] || 0) + (voc === 'knight' ? 1.5 * (b.shield || 0) : 0) + .1 * Math.min(40, b.speed || 0) + res * (o.take ? 3 : 1) + (it.i || 0) + (it.u || 0) + (it.l || 0) / 100);
+}
+function gearSuggest(voc, level, o = {}) { // → [{ slot, top: [{ it, s }] }]
+  if (!gear || !gear.items) return [];
+  const g = VOCG[voc] || VOCG.knight, kinds = new Set(['helmet', 'amulet', 'armor', 'legs', 'boots', 'ring', ...(o.prot ? [] : [...(voc === 'knight' && o.skill ? [o.skill] : g.w), ...g.off, ...(g.ammo ? ['ammo'] : [])]), ...(o.prot ? g.off : [])]);
+  const per = {}, ok = it => (!it.v || it.v.split(',').includes(voc)) && (!level || (it.l || 0) <= level) && !it.q;
+  const best = re => Math.max(0, ...gear.items.filter(it => it.k === 'ammo' && re.test(it.n) && ok(it)).map(it => it.at || 0));
+  if (voc === 'paladin') o = { ...o, ammo: { arrow: best(/arrow/i), bolt: best(/bolt/i) } };
+  gear.items.forEach(it => {
+    if (!kinds.has(it.k) || (it.v && !it.v.split(',').includes(voc)) || (level && (it.l || 0) > level)) return;
+    const s = gearScore(it, voc, o); if (o.prot ? s <= .2 : s <= 0) return;
+    const k = GSLOT[it.k]; (per[k] = per[k] || []).push({ it, s });
+  });
+  Object.values(per).forEach(l => l.sort((a, b) => b.s - a.s || (b.it.l || 0) - (a.it.l || 0)));
+  const w = per.Weapon && per.Weapon[0] && per.Weapon[0].it;
+  if (w && !o.prot) { // off-hand and ammo follow the best weapon: two-handed = no shield, bows take arrows, crossbows bolts, thrown weapons nothing
+    if (per['Off-hand']) per['Off-hand'] = per['Off-hand'].filter(x => w.h === 2 ? x.it.k === 'quiver' && /bow/.test(w.st || '') : x.it.k !== 'quiver');
+    if (per.Ammo) per.Ammo = /bow/.test(w.st || '') ? per.Ammo.filter(x => (/cross/.test(w.st) ? /bolt/i : /arrow/i).test(x.it.n)) : [];
+  }
+  return Object.entries(per).filter(([, l]) => l.length).map(([slot, l]) => ({ slot, top: l.slice(0, o.n || 3) })).sort((a, b) => GORDER.indexOf(a.slot) - GORDER.indexOf(b.slot));
+}
+const gearStats = it => { const b = it.b || {}, out = [];
+  if (it.dm) out.push(`${ELN[it.dt] ? ELN[it.dt].toLowerCase() + ' ' : ''}${Math.round(it.dm)} avg`);
+  if (it.at) out.push('atk ' + it.at + Object.entries(it.ea || {}).map(([e, v]) => ` + ${v} ${e}`).join('')); if (it.am) out.push('atk mod +' + it.am);
+  if (it.df && GSLOT[it.k] !== 'Ammo') out.push('def ' + it.df); if (it.a) out.push('arm ' + it.a);
+  Object.entries(b).forEach(([k, v]) => out.push(`${SKN[k] || k} +${v}`));
+  if (it.h === 2 && GSLOT[it.k] === 'Weapon') out.push('two-handed'); if (it.i) out.push(it.i + ' imbue slot' + (it.i > 1 ? 's' : ''));
+  return out; };
+const gearRes = it => Object.entries(it.r || {}).map(([e, v]) => `<span style="color:${v > 0 ? ELC[e] : 'var(--neg)'}">${ELN[e].toLowerCase()} ${v > 0 ? '+' : ''}${v}%</span>`).join(', ');
 
 /* the maths: weighted damage mix you take, weighted weaknesses, and what to do about it */
 function prepMix(list) { // list: [{ c: creature, w: weight }]
@@ -122,15 +181,7 @@ function prepAdvice(mix, voc, level) {
   const elemImb = melee ? mix.weak.filter(([e, v]) => DMGIMB[e] && v > phys).map(([e, v]) => ({ e, v, imb: DMGIMB[e] }))[0] || null : null;
   const charm = mix.weak.filter(([e]) => ECHARM[e])[0];
   const avoid = mix.weak.filter(([e, v]) => v <= 50 && (e !== 'physical' || melee));
-  let g = [];
-  if (gear && gear.items) {
-    const slotOf = s => /body|armor/i.test(s) ? 'Armor' : /head|helmet/i.test(s) ? 'Helmet' : /leg/i.test(s) ? 'Legs' : /feet|boot/i.test(s) ? 'Boots' : /shield|spellbook|quiver|hand/i.test(s) ? 'Shield / book' : /neck|amulet/i.test(s) ? 'Amulet' : /ring|finger/i.test(s) ? 'Ring' : 'Other';
-    const sc = it => Object.entries(it[5]).reduce((a, [e, v]) => a + (take[e] || 0) * v / 100, 0);
-    const per = {};
-    gear.items.filter(it => (!it[3] || it[3].split(',').includes(voc)) && (!level || it[2] <= level)).forEach(it => { const s = sc(it); if (s <= 0.2) return; const k = slotOf(it[1]); (per[k] = per[k] || []).push({ it, s }); });
-    g = Object.entries(per).map(([k, l]) => ({ slot: k, top: l.sort((a, b) => b.s - a.s || b.it[2] - a.it[2]).slice(0, 3) })).filter(x => x.slot !== 'Other');
-    const order = ['Helmet', 'Amulet', 'Armor', 'Shield / book', 'Legs', 'Ring', 'Boots']; g.sort((a, b) => order.indexOf(a.slot) - order.indexOf(b.slot));
-  }
+  const g = gearSuggest(voc, level, { take, prot: true });
   const dchar = (take.physical || 0) >= 50 ? 'Parry' : 'Dodge';
   return { prot, best, elemImb, charm, avoid, gear: g, dchar, physHeavy: (take.physical || 0) >= 50, mana: (take.manadrain || 0) >= 8, life: (take.lifedrain || 0) >= 8 };
 }

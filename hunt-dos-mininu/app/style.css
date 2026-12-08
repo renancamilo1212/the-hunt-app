@@ -369,3 +369,9 @@ body.compact #mini{display:block;height:100%;overflow:auto;padding:8px 10px;font
 .eli{width:18px;height:18px;image-rendering:pixelated;vertical-align:-4px;margin-right:2px;flex:0 0 18px}.eli.sq{display:inline-block;width:10px;height:10px;border:1px solid #000;vertical-align:0}
 .eli.big{width:27px;height:27px;flex-basis:27px}
 .eln{gap:4px}
+/* suggested gear */
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 12px}
+@media(max-width:760px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sgrid{columns:2 380px;column-gap:14px;margin-top:14px}.sgrid>.card{break-inside:avoid;margin:0 0 14px}.sgrid>.card+.card{margin-top:0}
+.sgi{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #00000066}
+.sgi .spr{width:32px;height:32px;object-fit:contain}.sgi small{font-size:11.5px}.sgi.best b{color:var(--gold)}

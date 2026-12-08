@@ -50,8 +50,8 @@ tool('prep', 'Live', 'Hunt prep', `
   const a = prepAdvice(mix, voc, lvl), mt = mix.take[0] ? mix.take[0][1] : 1;
   $('ppPin').onclick = () => { store.set('prepPin', { name: title, take: mix.take.slice(0, 3).map(([e, v]) => [e, Math.round(v)]), prot: a.prot.map(p => p.imb), best: a.best && a.best[0], bestV: a.best && Math.round(a.best[1]), charm: a.charm && ECHARM[a.charm[0]], dchar: a.dchar }); toast('Pinned to the compact overlay'); if (window.miniDraw) miniDraw(); };
   const cost = n => { const c = imbCost(n); return c ? `<small class="note">${gp(c)} gp powerful</small>` : '<small class="note">price: fetch in Imbuements</small>'; };
-  const gearHtml = !gear ? `<p class="note">${gearProg || 'Loading the gear list from TibiaWiki (once, kept for two weeks)…'}</p>`
-    : a.gear.length ? `<table class="ppg"><tbody>${a.gear.map(s => `<tr><th>${s.slot}</th><td>${s.top.map(({ it }) => `<div class="gi"><span>${esc(it[0])}</span> <small class="note">${Object.entries(it[5]).map(([e, v]) => `<span style="color:${v > 0 ? ELC[e] : 'var(--neg)'}">${ELN[e].toLowerCase()} ${v > 0 ? '+' : ''}${v}%</span>`).join(', ')}${it[2] ? ' · lvl ' + it[2] : ''}</small></div>`).join('')}</td></tr>`).join('')}</tbody></table>`
+  const gearHtml = !gear ? `<p class="note">${gearProg || 'Loading the equipment list from TibiaWiki (once, kept for two weeks)…'}</p>`
+    : a.gear.length ? `<table class="ppg"><tbody>${a.gear.map(s => `<tr><th>${s.slot}</th><td>${s.top.map(({ it }) => `<div class="gi"><span>${esc(it.n)}</span> <small class="note">${gearRes(it)}${it.l ? ' · lvl ' + it.l : ''}</small></div>`).join('')}</td></tr>`).join('')}</tbody></table>`
     : '<p class="note">No gear with matching protection for your vocation and level.</p>';
   out.innerHTML = `<div class="cols even"><div class="card"><h2>Damage you take</h2>${mix.take.map(([e, v]) => elBar(e, v, mt, Math.round(v) + '%')).join('') || '<p class="note">TibiaWiki lists no damage for these.</p>'}
       <p class="note">Share of each creature's biggest hits by element, mixed by how often they appear${list.some(x => x.c && x.c.boss) && list.length > 1 ? ' (bosses count less)' : ''}.</p></div>
@@ -62,7 +62,7 @@ tool('prep', 'Live', 'Hunt prep', `
       ${a.physHeavy ? '<p class="note">Mostly physical: armor and shielding matter more than elemental protection.</p>' : ''}
       ${a.mana ? '<p class="note">Mana drain: bring mana potions, Void Inversion charm helps.</p>' : ''}${a.life ? '<p class="note">Life drain: no gear protects against it, heal early.</p>' : ''}
       <h4>Gear with that protection</h4>${gearHtml}
-      <div class="row"><button class="btn sm" id="ppImb">Open Imbuements</button>${gear ? '<button class="btn sm" id="ppGear">Refresh gear list</button>' : ''}</div></div>
+      <div class="row"><button class="btn sm" id="ppImb">Open Imbuements</button><button class="btn sm" id="ppMy">Full gear for this hunt</button>${gear ? '<button class="btn sm" id="ppGear">Refresh gear list</button>' : ''}</div></div>
     <div class="card"><h2>Hit with</h2>
       ${a.best ? `<div class="adv big2">${elIco(a.best[0], 'eli big')}<b>${ELN[a.best[0]]}</b> <span class="note">${Math.round(a.best[1])}% damage</span></div>` : ''}
       ${voc === 'sorcerer' || voc === 'druid' ? `<p class="note">${a.best ? `${ELN[a.best[0]]} spells and runes${a.best[0] === 'physical' ? '' : ''}.` : ''} Wand/rod of that element if you can.</p>` : a.elemImb ? `<div class="adv">Weapon imbuement: <b>${a.elemImb.imb}</b> <span class="note">(${ELN[a.elemImb.e].toLowerCase()} ${Math.round(a.elemImb.v)}% vs physical ${Math.round(Object.fromEntries(mix.weak).physical)}%)</span> ${cost(a.elemImb.imb)}</div>` : '<p class="note">Keep it physical: no element beats it here. Use Strike (crit) or Vampirism instead.</p>'}
@@ -78,6 +78,7 @@ tool('prep', 'Live', 'Hunt prep', `
       return `<tr><td style="width:36px">${wikiSpr(c.name, '', 32)}</td><td>${esc(c.name)}${c.boss ? ' <small class="note">boss</small>' : ''}</td><td class="n">${gp(c.hp)}</td><td class="n">${gp(c.exp)}</td><td>${hits || '–'}</td><td>${wk || '–'}</td><td>${bestiCell(c)}</td></tr>`; }).join('')}</tbody></table></div>`;
   bossFix(out);
   $('ppImb').onclick = () => { const p = a.prot[0]; if (p) { const i = D.imbues.findIndex(m => m[0] === p.imb); kept.imN = String(i); kept.imT = '2'; store.set('inputs', kept); const e = $('imN'); if (e) { e.value = i; $('imT').value = 2; } } show('imbue'); rerun('imbue'); };
+  $('ppMy').onclick = () => { kept.sgM = 'prep'; store.set('inputs', kept); const e = $('sgM'); if (e) e.value = 'prep'; show('mygear'); rerun('mygear'); };
   if ($('ppGear')) $('ppGear').onclick = () => { gear = null; gearLoad(true).then(() => rerun('prep')).catch(e => { prepErr = errMsg(e); rerun('prep'); }); run('prep'); };
   $('ppCd').onclick = () => { mix.weak.forEach(([e, v]) => { kept['cd_' + e] = String(Math.round(v)); const i = $('cd_' + e); if (i) i.value = Math.round(v); }); store.set('inputs', kept); show('charmdmg'); rerun('charmdmg'); };
 }, () => {

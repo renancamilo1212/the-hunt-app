@@ -14,6 +14,6 @@ module.exports = function load() {
   const files = fs.readdirSync(dir).filter(f => f.endsWith('.js') && !/shell|render/.test(f)).sort();
   // one script, so the test can reach let/const declarations
   const code = files.map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n') +
-    '\n;({ parseLog, settle, shotNum, shotRows, shotParse, shotStats, num, expAt, SAMPLE, crParse, gearParse, prepMix, prepAdvice, parseKills, bestiNeed })';
+    '\n;({ parseLog, settle, shotNum, shotRows, shotParse, shotStats, num, expAt, SAMPLE, crParse, gearParse, prepMix, prepAdvice, parseKills, bestiNeed, gearScore, setGear: g => { gear = g; }, gearSuggest })';
   return vm.runInContext(code, ctx, { filename: 'app-js-bundle.js' });
 }

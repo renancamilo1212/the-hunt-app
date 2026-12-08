@@ -80,11 +80,31 @@ test('ability list fallback when a page has no Max Damage line', () => {
   const c = A.crParse(src, 'Dragon Lord');
   assert.equal(c.dmg.physical, 230); assert.equal(c.dmg.fire, 230); // biggest single fire hit (wave)
 });
-test('gear page: resistances, vocation, level (Fireborn Giant Armor)', () => {
-  const g = A.gearParse(W['Fireborn Giant Armor'], 'Fireborn Giant Armor');
-  assert.equal(g[0], 'Fireborn Giant Armor'); assert.equal(g[1], 'Body'); assert.equal(g[2], 100); assert.equal(g[3], 'knight');
-  assert.deepEqual({ ...g[5] }, { fire: 5, ice: -5 });
-  assert.equal(A.gearParse(W['Magic Plate Armor'], 'Magic Plate Armor'), null, 'no resist line → not protection gear');
+test('gear page: resistances, vocation, level, skill bonus (Fireborn Giant Armor)', () => {
+  const g = A.gearParse(W['Fireborn Giant Armor'], 'Fireborn Giant Armor', 'armor');
+  assert.equal(g.n, 'Fireborn Giant Armor'); assert.equal(g.l, 100); assert.equal(g.v, 'knight'); assert.equal(g.a, 15);
+  assert.deepEqual({ ...g.r }, { fire: 5, ice: -5 }); assert.deepEqual({ ...g.b }, { sword: 2 });
+});
+test('weapons: melee attack, bow attack modifier, wand damage, mage boots', () => {
+  const sw = A.gearParse(W['Falcon Longsword'], 'Falcon Longsword', 'sword');
+  assert.equal(sw.at, 56); assert.equal(sw.df, 34); assert.equal(sw.h, 2); assert.equal(sw.b.sword, 4); assert.equal(sw.r.earth, 10); assert.equal(sw.i, 2);
+  const bow = A.gearParse(W['Falcon Bow'], 'Falcon Bow', 'dist');
+  assert.equal(bow.am, 6); assert.equal(bow.b.dist, 2); assert.equal(bow.v, 'paladin');
+  const wand = A.gearParse(W['Wand of Defiance'], 'Wand of Defiance', 'wand');
+  assert.equal(wand.dm, 85); assert.equal(wand.dt, 'energy'); assert.equal(wand.v, 'sorcerer');
+  const boots = A.gearParse(W['Sanguine Galoshes'], 'Sanguine Galoshes', 'boots');
+  assert.equal(boots.b.ml, 2); assert.equal(boots.b.speed, 10); assert.equal(boots.b.hml, undefined, 'healing magic level is not magic level');
+});
+test('suggested gear: filtered by vocation and level, best first', () => {
+  const P = (t, k) => A.gearParse(W[t], t, k);
+  A.setGear({ t: 1, items: [P('Falcon Longsword', 'sword'), P('Falcon Bow', 'dist'), P('Wand of Defiance', 'wand'), P('Sanguine Galoshes', 'boots'), P('Fireborn Giant Armor', 'armor'), P('Ring of Blue Plasma', 'ring')] });
+  const slots = l => JSON.parse(JSON.stringify(Object.fromEntries(l.map(s => [s.slot, s.top.map(x => x.it.n)]))));
+  assert.deepEqual(slots(A.gearSuggest('knight', 400, { skill: 'sword' })), { Weapon: ['Falcon Longsword'], Armor: ['Fireborn Giant Armor'] });
+  assert.deepEqual(slots(A.gearSuggest('knight', 250, { skill: 'sword' })), { Armor: ['Fireborn Giant Armor'] }, 'level 300 sword is too high');
+  assert.deepEqual(slots(A.gearSuggest('paladin', 400)), { Weapon: ['Falcon Bow'], Ring: ['Ring of Blue Plasma'] });
+  assert.deepEqual(slots(A.gearSuggest('druid', 600)), { Boots: ['Sanguine Galoshes'] });
+  assert.deepEqual(slots(A.gearSuggest('sorcerer', 100)), { Weapon: ['Wand of Defiance'] });
+  assert.ok(A.gearScore(P('Falcon Longsword', 'sword'), 'knight', { skill: 'sword' }) > A.gearScore(P('Falcon Longsword', 'sword'), 'knight', { skill: 'axe' }) - 100);
 });
 test('prep: fire-heavy dragons → Dragon Hide, hit with ice', () => {
   const c = A.crParse(W['Dragon Lord'], 'Dragon Lord'), mix = A.prepMix([{ c, w: 1 }]);
