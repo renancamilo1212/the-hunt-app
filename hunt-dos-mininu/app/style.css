@@ -382,3 +382,6 @@ body.compact #mini{display:block;height:100%;overflow:auto;padding:8px 10px;font
 .sug .si small{color:#8f8f8f;font-size:10px;white-space:nowrap}
 .sug .si.on{background:#585858;color:#fff;border-color:#8a8a8a #3a3a3a #3a3a3a #8a8a8a}.sug .si.on small{color:#d4d4d4}
 .sug::-webkit-scrollbar{width:12px}.sug::-webkit-scrollbar-thumb{background:url(tibia/scrollbar-handle-vertical.png) center/100% 100%}.sug::-webkit-scrollbar-track{background:#1b1b1b}
+/* Android build (mobile/sync.js tags <body class="mobile">): no overlay or always-on-top on a phone */
+body.mobile #pinBtn,body.mobile #hoMini,body.mobile #stMini{display:none!important}
+body.mobile .top{padding-top:max(10px,env(safe-area-inset-top))}
