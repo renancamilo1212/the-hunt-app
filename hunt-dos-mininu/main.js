@@ -4,6 +4,8 @@ const fs = require('fs');
 const os = require('os');
 const { execFile, spawn } = require('child_process');
 const crypto = require('crypto');
+// renamed from Hunt dos Mininu to The Hunt App in 1.7.0: keep using the old data folder so nothing saved is lost (dev runs pass their own --user-data-dir)
+if (!process.argv.some(a => a.startsWith('--user-data-dir'))) app.setPath('userData', path.join(app.getPath('appData'), 'Hunt dos Mininu'));
 
 /* error log: main-process crashes, renderer errors, gone processes → userData/logs/app.log (1 MB, one old copy kept) */
 const logFile = () => path.join(app.getPath('userData'), 'logs', 'app.log');
@@ -95,7 +97,7 @@ function createWindow() {
   const s = loadState(); prefs = { tray: s.tray !== false, told: !!s.told, hotkey: s.hotkey === undefined || (s.hotkey === 'CommandOrControl+Shift+H' && !s.hkv) ? 'Shift+NumpadEnter' : s.hotkey, hkv: 1, cb: s.cb || null }; // 1.3.2: the old default moves to Shift + Numpad Enter, once
   const win = new BrowserWindow({
     width: s.width, height: s.height, x: s.x, y: s.y, minWidth: 420, minHeight: 500,
-    title: 'Hunt dos Mininu', backgroundColor: '#262626', autoHideMenuBar: true, show: !process.argv.includes('--hidden'), // started with Windows: straight to the tray
+    title: 'The Hunt App', backgroundColor: '#262626', autoHideMenuBar: true, show: !process.argv.includes('--hidden'), // started with Windows: straight to the tray
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
@@ -115,7 +117,7 @@ function createWindow() {
     save();
     if (quitting || !prefs.tray) return;
     e.preventDefault(); win.hide();
-    if (!prefs.told) { prefs.told = true; save(); if (Notification.isSupported()) new Notification({ title: 'Hunt dos Mininu is still running', body: 'Timers and alerts keep going. Right-click the tray icon to quit.' }).show(); }
+    if (!prefs.told) { prefs.told = true; save(); if (Notification.isSupported()) new Notification({ title: 'The Hunt App is still running', body: 'Timers and alerts keep going. Right-click the tray icon to quit.' }).show(); }
   });
   makeTray(win, save);
   watchShots(win);
@@ -129,7 +131,7 @@ function createWindow() {
   ipcMain.handle('hotkey:get', () => ({ key: prefs.hotkey, ok: hotkeyOk }));
   ipcMain.handle('hotkey:set', (_e, k) => { k = String(k || ''); const ok = setHotkey(win, k); if (ok || !k) { prefs.hotkey = k; save(); } else setHotkey(win, prefs.hotkey); return ok; });
   ipcMain.handle('win:compact', (_e, on) => setCompact(win, on, save));
-  ipcMain.on('tray:info', (_e, i) => { if (i && typeof i === 'object') { trayInfo = { tip: String(i.tip || '').slice(0, 120), boost: (i.boost || []).slice(0, 3), soon: (i.soon || []).slice(0, 6) }; if (tray) tray.setToolTip(trayInfo.tip || 'Hunt dos Mininu'); } });
+  ipcMain.on('tray:info', (_e, i) => { if (i && typeof i === 'object') { trayInfo = { tip: String(i.tip || '').slice(0, 120), boost: (i.boost || []).slice(0, 3), soon: (i.soon || []).slice(0, 6) }; if (tray) tray.setToolTip(trayInfo.tip || 'The Hunt App'); } });
   ipcMain.handle('notify', (_e, o) => {
     if (!Notification.isSupported() || !o) return false;
     let icon; try { if (o.icon && /^data:image\/png;base64,/.test(o.icon)) icon = nativeImage.createFromDataURL(o.icon); } catch {}
@@ -290,11 +292,11 @@ ipcMain.handle('app:autostart', (_e, on) => autoStart(on));
 ipcMain.handle('app:version', () => app.getVersion());
 /* backup: every saved setting/timer/hunt to one JSON file and back */
 ipcMain.handle('data:export', async (_e, json) => {
-  const r = await dialog.showSaveDialog({ title: 'Save Hunt dos Mininu backup', defaultPath: `hunt-dos-mininu-backup-${new Date().toISOString().slice(0, 10)}.json`, filters: [{ name: 'Backup', extensions: ['json'] }] });
+  const r = await dialog.showSaveDialog({ title: 'Save The Hunt App backup', defaultPath: `the-hunt-app-backup-${new Date().toISOString().slice(0, 10)}.json`, filters: [{ name: 'Backup', extensions: ['json'] }] });
   if (r.canceled || !r.filePath) return false; fs.writeFileSync(r.filePath, String(json)); return r.filePath;
 });
 ipcMain.handle('data:import', async () => {
-  const r = await dialog.showOpenDialog({ title: 'Open a Hunt dos Mininu backup', properties: ['openFile'], filters: [{ name: 'Backup', extensions: ['json'] }] });
+  const r = await dialog.showOpenDialog({ title: 'Open a backup from The Hunt App', properties: ['openFile'], filters: [{ name: 'Backup', extensions: ['json'] }] });
   if (r.canceled || !r.filePaths[0]) return null; const st = fs.statSync(r.filePaths[0]); if (st.size > 50 << 20) throw new Error('File too big'); return fs.readFileSync(r.filePaths[0], 'utf8');
 });
 /* weapon proficiency trees, straight from the installed client (bundled copy as fallback) */
@@ -320,11 +322,11 @@ ipcMain.handle('win:focus', () => { const w = BrowserWindow.getAllWindows()[0]; 
 /* system tray: closing the window hides it so timers and alerts keep running */
 function makeTray(win, save) {
   const img = nativeImage.createFromPath(path.join(__dirname, 'build', 'icon.png')).resize({ width: 16, height: 16 });
-  tray = new Tray(img); tray.setToolTip('Hunt dos Mininu');
+  tray = new Tray(img); tray.setToolTip('The Hunt App');
   const open = () => { if (win.isMinimized()) win.restore(); win.show(); win.focus(); };
   const go = id => () => { open(); win.webContents.send('app:nav', id); };
   const menu = () => Menu.buildFromTemplate([
-    { label: 'Open Hunt dos Mininu', click: open },
+    { label: 'Open The Hunt App', click: open },
     ...(trayInfo.boost.length ? [{ type: 'separator' }, ...trayInfo.boost.map(b => ({ label: String(b.label).slice(0, 80), click: go(b.tool === 'boss' ? 'boss' : 'boosthunt') }))] : []),
     ...(trayInfo.soon.length ? [{ type: 'separator' }, { label: 'Boss timers', enabled: false }, ...trayInfo.soon.map(b => ({ label: '   ' + String(b).slice(0, 80), click: go('boss') }))] : []),
     { type: 'separator' },
@@ -339,7 +341,7 @@ function makeTray(win, save) {
     { type: 'separator' },
     { label: 'Quit', click: () => { quitting = true; app.quit(); } }
   ]);
-  tray.on('click', open); tray.setToolTip(trayInfo.tip || 'Hunt dos Mininu');
+  tray.on('click', open); tray.setToolTip(trayInfo.tip || 'The Hunt App');
   tray.on('right-click', () => tray.popUpContextMenu(menu()));
   app.on('second-instance', open);
 }
@@ -348,10 +350,11 @@ app.setAppUserModelId(app.isPackaged ? 'com.huntdosmininu.app' : 'com.huntdosmin
    The installer makes that shortcut; the portable exe keeps its own pointed at itself (its file name changes each version). */
 function portableShortcut() {
   const exe = process.env.PORTABLE_EXECUTABLE_FILE; if (!exe || process.platform !== 'win32') return;
-  const lnk = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Hunt dos Mininu.lnk');
+  const lnk = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'The Hunt App.lnk'), old = path.join(path.dirname(lnk), 'Hunt dos Mininu.lnk');
   try {
+    if (fs.existsSync(old) && shell.readShortcutLink(old).appUserModelId === 'com.huntdosmininu.app') fs.unlinkSync(old); // the pre-1.7.0 name
     if (fs.existsSync(lnk)) { const cur = shell.readShortcutLink(lnk); if (cur.target === exe && cur.appUserModelId === 'com.huntdosmininu.app') return; const t = cur.target || ''; if (t && fs.existsSync(t) && !/Portable/i.test(t) && !t.startsWith(app.getPath('temp'))) return; } // leave an installed copy's shortcut alone
-    shell.writeShortcutLink(lnk, fs.existsSync(lnk) ? 'replace' : 'create', { target: exe, appUserModelId: 'com.huntdosmininu.app', icon: exe, iconIndex: 0, description: 'Hunt dos Mininu: Tibia toolkit' });
+    shell.writeShortcutLink(lnk, fs.existsSync(lnk) ? 'replace' : 'create', { target: exe, appUserModelId: 'com.huntdosmininu.app', icon: exe, iconIndex: 0, description: 'The Hunt App: Tibia toolkit' });
   } catch (e) { logErr('shortcut', e); }
 }
 /* Windows 10/11 also read a notification's sender name and header icon from this per-user registration of the app ID */
@@ -360,7 +363,7 @@ function toastIdentity() {
   try {
     const ico = path.join(app.getPath('userData'), 'app-icon.png'); fs.writeFileSync(ico, fs.readFileSync(path.join(__dirname, 'build', 'icon.png')));
     const key = 'HKCU\\Software\\Classes\\AppUserModelId\\com.huntdosmininu.app';
-    [['DisplayName', 'Hunt dos Mininu'], ['IconUri', ico]].forEach(([v, d]) => execFile('reg', ['add', key, '/v', v, '/t', 'REG_SZ', '/d', d, '/f'], { windowsHide: true }, e => { if (e) logErr('toast id', e); }));
+    [['DisplayName', 'The Hunt App'], ['IconUri', ico]].forEach(([v, d]) => execFile('reg', ['add', key, '/v', v, '/t', 'REG_SZ', '/d', d, '/f'], { windowsHide: true }, e => { if (e) logErr('toast id', e); }));
   } catch (e) { logErr('toast id', e); }
 }
 /* start-with-Windows points at one exe; a new portable version has a new file name, so move the entry along */

@@ -39,7 +39,7 @@ function miniDraw() {
   const e = $('mini'); if (!e || !mini) return;
   const now = Date.now(), c = boosted && boosted.c;
   const bs = bosses.slice().sort((x, y) => bReady(x) - bReady(y)).slice(0, 5), rs = rems.filter(r => !r.notified).sort((x, y) => x.due - y.due).slice(0, 3);
-  e.innerHTML = `<div class="mtop"><b>${me ? esc(me.name) : 'Hunt dos Mininu'}</b>${me && me.level ? `<small>${me.level}</small>` : ''}<span style="flex:1"></span>
+  e.innerHTML = `<div class="mtop"><b>${me ? esc(me.name) : 'The Hunt App'}</b>${me && me.level ? `<small>${me.level}</small>` : ''}<span style="flex:1"></span>
       <button class="btn sm" id="miPal" title="Search (Ctrl+K)">Find</button><button class="btn sm" id="miOut" title="Back to the full window">⤢</button></div>
     ${c ? `<div class="mrow">${wikiSpr(c.name, c.image_url, 32)}<span>Boosted: <b>${esc(c.name)}</b></span></div>` : ''}
     ${lastSplit && lastSplit.r.tx.length ? `<h4>Loot split · ${gp(lastSplit.r.share)} each</h4>${lastSplit.r.tx.map((t, i) => `<div class="mrow tx2"><span>${esc(t.from)} → ${esc(t.to)}</span><b>${gp(t.amt)}</b><button class="btn sm" data-cp="${i}" title="Copy the bank command">Copy</button></div>`).join('')}` : '<p class="note">Copy an analyser in Tibia: the split shows up here.</p>'}
@@ -58,7 +58,7 @@ function trayPush() {
   if (!window.desk || !window.desk.trayInfo) return;
   const c = boosted && boosted.c, b = boosted && boosted.b, now = Date.now();
   window.desk.trayInfo({
-    tip: c ? `Hunt dos Mininu · Boosted: ${c.name}${b ? ' / ' + b.name : ''}` : 'Hunt dos Mininu',
+    tip: c ? `The Hunt App · Boosted: ${c.name}${b ? ' / ' + b.name : ''}` : 'The Hunt App',
     boost: [c && { label: 'Boosted creature: ' + c.name, tool: 'boosthunt' }, b && { label: 'Boosted boss: ' + b.name, tool: 'boss' }].filter(Boolean),
     soon: bosses.slice().sort((x, y) => bReady(x) - bReady(y)).slice(0, 5).map(x => `${x.boss}${x.char ? ' (' + x.char + ')' : ''}: ${bReady(x) <= now ? 'ready' : 'in ' + until(bReady(x))}`),
   });

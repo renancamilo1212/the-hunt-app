@@ -24,7 +24,7 @@ jobs:
       - run: npx electron-builder --win nsis portable --publish never
       - run: |
           V=$(node -p "require('./package.json').version")
-          mkdir out && cp "dist/HuntDosMininu-Portable-$V.exe" out/ && cp "dist/Hunt dos Mininu Setup $V.exe" "out/HuntDosMininu-Setup-$V.exe"
+          mkdir out && cp "dist/HuntDosMininu-Portable-$V.exe" out/ && cp "dist/The Hunt App Setup $V.exe" "out/HuntDosMininu-Setup-$V.exe"
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: hunt-dos-mininu/out/* }
 
@@ -58,4 +58,4 @@ jobs:
           V=$(node -p "require('./package.json').version")
           cp "rel/HuntDosMininu-$V.apk" rel/HuntDosMininu.apk
           if gh release view "v$V" >/dev/null 2>&1; then gh release upload "v$V" rel/* --clobber
-          else gh release create "v$V" rel/* --title "Hunt dos Mininu $V" --notes "$(git log -1 --format=%B | grep -v Co-Authored-By)" --target "$GITHUB_SHA"; fi
+          else gh release create "v$V" rel/* --title "The Hunt App $V" --notes "$(git log -1 --format=%B | grep -v Co-Authored-By)" --target "$GITHUB_SHA"; fi

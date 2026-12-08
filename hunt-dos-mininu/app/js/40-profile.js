@@ -72,7 +72,7 @@ if (window.desk && window.desk.onShotEvent) window.desk.onShotEvent((k, r) => {
 /* ---------- first run: who you play + the Tibia options that feed the automations ---------- */
 function setupWizard() {
   if ($('wiz')) return;
-  const m = document.createElement('div'); m.id = 'wiz'; m.className = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Set up Hunt dos Mininu');
+  const m = document.createElement('div'); m.id = 'wiz'; m.className = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Set up The Hunt App');
   document.body.appendChild(m);
   let step = 0, found = [], names = me ? [me.name] : [];
   const close = () => { store.set('setup', 1); m.remove(); };

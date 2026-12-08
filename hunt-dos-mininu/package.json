@@ -1,10 +1,10 @@
 {
   "name": "hunt-dos-mininu",
-  "productName": "Hunt dos Mininu",
-  "version": "1.6.0",
+  "productName": "The Hunt App",
+  "version": "1.7.0",
   "description": "Loot split and Tibia calculators for the squad",
   "main": "main.js",
-  "author": "Hunt dos Mininu",
+  "author": "The Hunt App",
   "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
@@ -13,7 +13,7 @@
   },
   "build": {
     "appId": "com.huntdosmininu.app",
-    "productName": "Hunt dos Mininu",
+    "productName": "The Hunt App",
     "files": [
       "main.js",
       "ocr.ps1",
@@ -36,7 +36,7 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "Hunt dos Mininu"
+      "shortcutName": "The Hunt App"
     },
     "portable": {
       "artifactName": "HuntDosMininu-Portable-${version}.exe"

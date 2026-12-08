@@ -43,7 +43,7 @@ tool('settings', 'App', 'Settings & backup', `
   $('stImp').onclick = async () => {
     if (!d || !d.importData) return;
     let j; try { const s = await d.importData(); if (!s) return; j = JSON.parse(s); } catch (e) { $('stMsg').textContent = 'That file isn\'t a backup.'; return; }
-    if (!j || j.app !== 'hunt-dos-mininu' || !j.data || typeof j.data !== 'object') { $('stMsg').textContent = 'That file isn\'t a Hunt dos Mininu backup.'; return; }
+    if (!j || j.app !== 'hunt-dos-mininu' || !j.data || typeof j.data !== 'object') { $('stMsg').textContent = 'That file isn\'t a backup from The Hunt App.'; return; }
     if (!confirm(`Replace everything in the app with the backup from ${new Date(j.t).toLocaleString('en-GB')}?`)) return;
     Object.keys(localStorage).filter(k => k.startsWith('hdm.')).forEach(k => localStorage.removeItem(k));
     Object.entries(j.data).forEach(([k, v]) => { if (k.startsWith('hdm.') && typeof v === 'string') localStorage.setItem(k, v); });

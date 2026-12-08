@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Hunt dos Mininu</string>
-    <string name="title_activity_main">Hunt dos Mininu</string>
+    <string name="app_name">The Hunt App</string>
+    <string name="title_activity_main">The Hunt App</string>
     <string name="package_name">com.huntdosmininu.app</string>
     <string name="custom_url_scheme">com.huntdosmininu.app</string>
 </resources>
