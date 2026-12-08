@@ -354,7 +354,23 @@ function portableShortcut() {
     shell.writeShortcutLink(lnk, fs.existsSync(lnk) ? 'replace' : 'create', { target: exe, appUserModelId: 'com.huntdosmininu.app', icon: exe, iconIndex: 0, description: 'Hunt dos Mininu: Tibia toolkit' });
   } catch (e) { logErr('shortcut', e); }
 }
+/* Windows 10/11 also read a notification's sender name and header icon from this per-user registration of the app ID */
+function toastIdentity() {
+  if (process.platform !== 'win32' || !app.isPackaged) return;
+  try {
+    const ico = path.join(app.getPath('userData'), 'app-icon.png'); fs.writeFileSync(ico, fs.readFileSync(path.join(__dirname, 'build', 'icon.png')));
+    const key = 'HKCU\\Software\\Classes\\AppUserModelId\\com.huntdosmininu.app';
+    [['DisplayName', 'Hunt dos Mininu'], ['IconUri', ico]].forEach(([v, d]) => execFile('reg', ['add', key, '/v', v, '/t', 'REG_SZ', '/d', d, '/f'], { windowsHide: true }, e => { if (e) logErr('toast id', e); }));
+  } catch (e) { logErr('toast id', e); }
+}
+/* start-with-Windows points at one exe; a new portable version has a new file name, so move the entry along */
+function autoStartFollow() {
+  if (process.platform !== 'win32' || !process.env.PORTABLE_EXECUTABLE_FILE) return;
+  execFile('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', '/v', 'com.huntdosmininu.app'], { windowsHide: true }, (e, out) => {
+    const m = !e && String(out).match(/REG_SZ\s+"([^"]+)"/); if (m && m[1] !== exePath() && /Portable/i.test(m[1])) autoStart(true);
+  });
+}
 if (!app.requestSingleInstanceLock()) app.quit();
-else app.whenReady().then(() => { portableShortcut(); createWindow(); });
+else app.whenReady().then(() => { portableShortcut(); toastIdentity(); autoStartFollow(); createWindow(); });
 app.on('before-quit', () => { quitting = true; });
 app.on('window-all-closed', () => app.quit());
