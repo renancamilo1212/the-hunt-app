@@ -54,3 +54,4 @@ function palette() {
 document.addEventListener('keydown', ev => {
   if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === 'k') { ev.preventDefault(); if ($('pal')) $('pal').remove(); else palette(); }
 });
+if ($('srchBtn')) $('srchBtn').onclick = () => palette(); // the magnifier in the top bar
