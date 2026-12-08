@@ -33,10 +33,13 @@ async function bhLoad(name, force) {
 const ytUrl = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
 const wikiUrl = t => 'https://tibia.fandom.com/wiki/' + encodeURIComponent(t.replace(/ /g, '_'));
 const stars = n => n > 0 ? `<span class="stars" title="${n} of 5">${'★'.repeat(n)}<i>${'★'.repeat(Math.max(0, 5 - n))}</i></span>` : '<span class="note">–</span>';
+/* your own Hunt history at a spot (matched by name) */
+function huntMine(name, hs = store.get('hunts', [])) { const k = name.toLowerCase(), m = hs.filter(h => h.spawn && (h.spawn.toLowerCase().includes(k) || k.includes(h.spawn.toLowerCase())) && h.hours > 0); if (!m.length) return null; const hrs = m.reduce((a, h) => a + h.hours, 0); return { n: m.length, ph: m.reduce((a, h) => a + h.profit, 0) / hrs, xh: m.filter(h => h.xp).reduce((a, h) => a + h.xp, 0) / Math.max(1e-9, m.filter(h => h.xp).reduce((a, h) => a + h.hours, 0)) }; }
+const spotRec = (s, V) => V === 'knight' || V === 'monk' ? s.lk || s.lp || s.lm : V === 'paladin' ? s.lp || s.lk || s.lm : s.lm || s.lp || s.lk; // TibiaWiki's level for a vocation
 /* spots for a creature ranked for a level and vocation (Boosted hunt and Hunt prep) */
 function bhRank(d, L, V) {
-  const rec = s => V === 'knight' || V === 'monk' ? s.lk || s.lp || s.lm : V === 'paladin' ? s.lp || s.lk || s.lm : s.lm || s.lp || s.lk;
-  const hs = store.get('hunts', []), mine = s => { const k = s.name.toLowerCase(), m = hs.filter(h => h.spawn && (h.spawn.toLowerCase().includes(k) || k.includes(h.spawn.toLowerCase())) && h.hours > 0); if (!m.length) return null; const hrs = m.reduce((a, h) => a + h.hours, 0); return { n: m.length, ph: m.reduce((a, h) => a + h.profit, 0) / hrs, xh: m.filter(h => h.xp).reduce((a, h) => a + h.xp, 0) / Math.max(1e-9, m.filter(h => h.xp).reduce((a, h) => a + h.hours, 0)) }; };
+  const rec = s => spotRec(s, V);
+  const hs = store.get('hunts', []), mine = s => huntMine(s.name, hs);
   return d.spots.map(s => { const r = rec(s), fit = !r ? 0 : L >= r ? (L > r * 3 ? -1 : 2) : L >= r * .85 ? 0 : -4, my = mine(s);
     return { s, r, fit, my, score: (s.named ? 10 : 0) + Math.min(s.n, 10) * .8 + (s.exp + s.loot) * .5 + fit * 1.5 + (my ? 2 : 0) }; }).sort((a, b) => b.score - a.score);
 }

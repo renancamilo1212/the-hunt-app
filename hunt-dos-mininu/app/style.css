@@ -391,3 +391,4 @@ body.mobile .top{padding-top:max(10px,env(safe-area-inset-top))}
   .top{flex-wrap:wrap}.top #boostBar{display:none}.top h1{flex:1;min-width:0;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .top{gap:8px}.top h1{font-size:17px}.top h1 img{display:none}#meBar .mebtn,#meBar button{padding-left:8px;padding-right:8px}
   .card h2{overflow-wrap:anywhere}.elb{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) max-content}}
+.tag{display:inline-block;padding:0 5px;border:1px solid var(--gold,#d4a640);border-radius:3px;color:var(--gold,#d4a640);font-size:10px;line-height:14px;vertical-align:1px}

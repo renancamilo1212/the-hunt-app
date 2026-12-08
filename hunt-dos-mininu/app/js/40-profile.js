@@ -3,7 +3,7 @@ let me = store.get('me', null); // { name, level, voc, world }
 const vocKey = v => /knight/i.test(v) ? 'knight' : /paladin/i.test(v) ? 'paladin' : /sorc/i.test(v) ? 'sorcerer' : /druid/i.test(v) ? 'druid' : /monk/i.test(v) ? 'monk' : '';
 const VOC_AB = { knight: 'EK', paladin: 'RP', sorcerer: 'MS', druid: 'ED', monk: 'EM' };
 // inputs that follow your character (id → field)
-const ME_IN = { sgL: 'level', sgV: 'voc', dmAL: 'level', dmAV: 'voc', bhL: 'level', bhV: 'voc', cpLvl: 'level', huC: 'name', bsC: 'name', rmC: 'name' };
+const ME_IN = { sgL: 'level', sgV: 'voc', dmAL: 'level', dmAV: 'voc', bhL: 'level', bhV: 'voc', hsL: 'level', hsV: 'voc', cpLvl: 'level', huC: 'name', bsC: 'name', rmC: 'name' };
 function meApply() {
   if (!me) return;
   Object.entries(ME_IN).forEach(([id, f]) => {
@@ -12,7 +12,7 @@ function meApply() {
   });
   store.set('inputs', kept);
   if (me.world && me.world !== mkW) { mkW = me.world; store.set('mkWorld', mkW); }
-  ['damage', 'boosthunt', 'charms', 'market', 'home', 'hunts', 'mygear', 'prep'].forEach(rerun);
+  ['damage', 'boosthunt', 'hsug', 'charms', 'market', 'home', 'hunts', 'mygear', 'prep'].forEach(rerun);
   meBar(); if (window.trayPush) trayPush();
 }
 function meSet(o) { me = { ...(me || {}), ...o }; store.set('me', me); meApply(); }
