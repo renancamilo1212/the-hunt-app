@@ -23,7 +23,7 @@
     box.hidden = false; i.setAttribute('aria-expanded', 'true');
   }
   const mark = () => box.querySelectorAll('.si').forEach((e, k) => { e.classList.toggle('on', k === sel); e.setAttribute('aria-selected', k === sel); if (k === sel) e.scrollIntoView({ block: 'nearest' }); });
-  const pick = k => { const o = hits[k]; if (!o || !inp) return; inp.value = o.v; close(); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); };
+  const pick = k => { const o = hits[k]; if (!o || !inp) return; inp.value = o.v; close(); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); inp.dispatchEvent(new CustomEvent('sugpick', { bubbles: true, detail: o.v })); }; // a tool can act on a pick (Hunt prep runs it)
   document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.sl && e.isTrusted) open(e.target); });
   document.addEventListener('mousedown', e => { const si = e.target.closest && e.target.closest('#sug .si'); if (si) { e.preventDefault(); pick(+si.dataset.k); return; } if (e.target.dataset && e.target.dataset.sl) { if (box.hidden || inp !== e.target) setTimeout(() => open(e.target, !e.target.value)); else close(); } else if (!box.contains(e.target)) close(); });
   document.addEventListener('mousemove', e => { const si = e.target.closest && e.target.closest('#sug .si'); if (si && +si.dataset.k !== sel) { sel = +si.dataset.k; mark(); } });

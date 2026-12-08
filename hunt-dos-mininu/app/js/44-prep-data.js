@@ -68,12 +68,13 @@ async function spotLoad(page, force) {
 }
 /* name lists for the search box: every bestiary creature and hunting place (one-off, cached 14 days) */
 let prepNames = store.get('prepNames', null), prepNamesBusy = false;
+if (prepNames) prepNames.sp = prepNames.sp.filter(n => n !== 'Hunting Places'); // the category's own page came along in older caches
 async function prepNamesLoad() {
   if (prepNamesBusy || (prepNames && Date.now() - prepNames.t < 14 * 864e5)) return prepNames; prepNamesBusy = true;
   try {
     const cat = async c => { const out = []; let cont = ''; for (let k = 0; k < 10; k++) { const j = await getJ(`${WAPI}&list=categorymembers&cmtitle=Category:${c}&cmlimit=500&cmtype=page&cmnamespace=0${cont}`); (j.query.categorymembers || []).forEach(m => out.push(m.title)); if (!j.continue) break; cont = '&cmcontinue=' + encodeURIComponent(j.continue.cmcontinue); } return out; };
     const [cr, sp] = await Promise.all([cat('Bestiary_Creatures'), cat('Hunting_Places')]);
-    prepNames = { t: Date.now(), cr: cr.filter(n => !/\//.test(n)), sp }; store.set('prepNames', prepNames);
+    prepNames = { t: Date.now(), cr: cr.filter(n => !/\//.test(n)), sp: sp.filter(n => n !== 'Hunting Places') }; store.set('prepNames', prepNames);
   } finally { prepNamesBusy = false; }
   return prepNames;
 }

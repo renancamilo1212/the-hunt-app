@@ -32,6 +32,7 @@ tool('prep', 'Live', 'Hunt prep', `
     head.innerHTML = prepErr ? `<p class="err">${prepErr}</p>` : `<p class="note">Reading ${esc(prepSel.page)} on TibiaWiki…</p>`; out.innerHTML = ''; return;
   }
   const list = prepList() || [];
+  if (!list.length && prepSel.kind === 'spot') { const s = spotData[crKey(prepSel.page)]; head.innerHTML = `<div class="pph"><div><b class="hname">${esc(s.name)}</b><small class="note">${esc(s.city || '')}</small></div><div class="row"><a class="btn sm" href="${esc(wikiUrl(s.page))}" target="_blank" rel="noopener">Wiki</a></div></div><p class="note">TibiaWiki doesn't list the creatures for this spot, so there's nothing to prep from. Its wiki page may say more, or prep the creatures one by one.</p>`; out.innerHTML = ''; return; }
   if (!list.length) { head.innerHTML = '<p class="note">Nothing picked yet. Try a spot from Boosted hunt ("Prep") or type a creature.</p>'; out.innerHTML = ''; return; }
   const miss = list.filter(x => !x.c && !(crData[crKey(x.n)] || {}).miss).map(x => x.n);
   if (miss.length && !prepBusy && !prepErr) { prepBusy = 'cr'; crLoad(miss).catch(e => { prepErr = errMsg(e); }).finally(() => { prepBusy = ''; rerun('prep'); }); }
@@ -104,4 +105,5 @@ tool('prep', 'Live', 'Hunt prep', `
   };
   $('ppGo').onclick = () => go(false); $('ppAdd').onclick = () => go(true);
   $('ppQ').onkeydown = ev => { if (ev.key === 'Enter') go(false); };
+  $('ppQ').addEventListener('sugpick', () => go(false)); // picking from the list preps it straight away
 });
