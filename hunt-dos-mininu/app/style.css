@@ -375,3 +375,10 @@ body.compact #mini{display:block;height:100%;overflow:auto;padding:8px 10px;font
 .sgrid{columns:2 380px;column-gap:14px;margin-top:14px}.sgrid>.card{break-inside:avoid;margin:0 0 14px}.sgrid>.card+.card{margin-top:0}
 .sgi{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #00000066}
 .sgi .spr{width:32px;height:32px;object-fit:contain}.sgi small{font-size:11.5px}.sgi.best b{color:var(--gold)}
+/* Tibia-style suggestion dropdown (replaces the white Windows datalist popup) */
+.sug{position:fixed;z-index:50;max-height:260px;overflow-y:auto;background:#2d2d2d url(tibia/backdrop-dark-grey.png);border:1px solid;border-color:#787878 #0d0d0d #0d0d0d #787878;box-shadow:1px 1px 0 #000,0 8px 22px #000c;padding:2px}
+.sug .si{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:3px 8px;font:11px Verdana,sans-serif;color:#c0c0c0;cursor:pointer;border:1px solid transparent}
+.sug .si span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sug .si small{color:#8f8f8f;font-size:10px;white-space:nowrap}
+.sug .si.on{background:#585858;color:#fff;border-color:#8a8a8a #3a3a3a #3a3a3a #8a8a8a}.sug .si.on small{color:#d4d4d4}
+.sug::-webkit-scrollbar{width:12px}.sug::-webkit-scrollbar-thumb{background:url(tibia/scrollbar-handle-vertical.png) center/100% 100%}.sug::-webkit-scrollbar-track{background:#1b1b1b}
