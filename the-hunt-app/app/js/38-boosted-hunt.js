@@ -40,12 +40,13 @@ const spotRec = (s, V) => V === 'knight' || V === 'monk' ? s.lk || s.lp || s.lm 
 function bhRank(d, L, V) {
   const rec = s => spotRec(s, V);
   const hs = store.get('hunts', []), mine = s => huntMine(s.name, hs);
-  return d.spots.map(s => { const r = rec(s), fit = !r ? 0 : L >= r ? (L > r * 3 ? -1 : 2) : L >= r * .85 ? 0 : -4, my = mine(s);
-    return { s, r, fit, my, score: (s.named ? 10 : 0) + Math.min(s.n, 10) * .8 + (s.exp + s.loot) * .5 + fit * 1.5 + (my ? 2 : 0) }; }).sort((a, b) => b.score - a.score);
+  // same solo margin as Suggested hunts: 2 comfortable solo, 0 tough solo (fine as a duo), -1 long outgrown, -2/-4 under the wiki level
+  return d.spots.map(s => { const r = rec(s), S = r ? hsSoloLv(r, V, kept.hsC || 'normal') : 0, fit = !r ? 0 : L >= S ? (L > S * 2.2 ? -1 : 2) : L >= r ? 0 : L >= r * .85 ? -2 : -4, my = mine(s);
+    return { s, r, S, fit, my, score: (s.named ? 10 : 0) + Math.min(s.n, 10) * .8 + (s.exp + s.loot) * .5 + fit * 1.5 + (my ? 2 : 0) }; }).sort((a, b) => b.score - a.score);
 }
 const bhTable = (rows, V) => `<table><thead><tr><th>Spot</th><th class="n">Level</th><th>Exp</th><th>Loot</th><th>Your history</th></tr></thead><tbody>${rows.map((x, i) => `<tr${i ? '' : ' class="best"'}${x.fit < 0 && x.fit < -1 ? ' style="opacity:.55"' : ''}>
       <td><b>${esc(x.s.name)}</b>${x.s.city ? ` <small class="note">· ${esc(x.s.city)}</small>` : ''}${x.s.where ? `<br><small class="note">${esc(x.s.where.slice(0, 110))}</small>` : ''}${x.s.best.length ? `<br><small class="note">Best loot: ${esc(x.s.best.join(', '))}</small>` : ''}<div class="lnk"><a class="btn sm yt" href="${esc(ytUrl(`tibia ${x.s.name} hunt ${V}`))}" target="_blank" rel="noopener" title="YouTube videos of ${esc(x.s.name)} (opens your browser)">▶ Watch</a><a class="btn sm" href="${esc(wikiUrl(x.s.page))}" target="_blank" rel="noopener" title="TibiaWiki page: map, creatures, tips">Wiki</a><button class="btn sm pri" data-pp="${esc(x.s.page)}" title="What to wear and hit with here">Prep</button></div></td>
-      <td class="n">${x.r ? `<span class="${x.fit > 0 ? 'pos' : x.fit < -1 ? 'neg' : ''}">${x.r}+</span>` : '–'}${x.fit < -1 ? '<br><small class="neg">too high</small>' : x.fit === -1 ? '<br><small class="note">low for you</small>' : ''}</td>
+      <td class="n">${x.r ? `<span class="${x.fit > 0 ? 'pos' : x.fit < -1 ? 'neg' : ''}">${x.r}+</span><br><small class="note">solo ~${x.S}</small>` : '–'}${x.fit < -1 ? '<br><small class="neg">too high</small>' : x.fit === 0 && x.r ? '<br><small class="note">tough solo, fine as a duo</small>' : x.fit === -1 ? '<br><small class="note">low for you</small>' : ''}</td>
       <td>${stars(x.s.exp)}</td><td>${stars(x.s.loot)}</td>
       <td>${x.my ? `<b class="${x.my.ph < 0 ? 'neg' : 'pos'}">${gp(x.my.ph)}/h</b><br><small class="note">${x.my.n} hunt${x.my.n > 1 ? 's' : ''}${x.my.xh > 0 ? ` · ${gp(x.my.xh)} exp/h` : ''}</small>` : '<small class="note">–</small>'}</td></tr>`).join('')}</tbody></table>`;
 tool('boosthunt', 'Live', 'Boosted hunt', `
