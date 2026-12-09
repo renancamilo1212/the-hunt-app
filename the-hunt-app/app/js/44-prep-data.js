@@ -85,7 +85,9 @@ const GSLOT = { helmet: 'Helmet', amulet: 'Amulet', armor: 'Armor', legs: 'Legs'
 const GORDER = ['Weapon', 'Off-hand', 'Ammo', 'Helmet', 'Amulet', 'Armor', 'Legs', 'Ring', 'Boots'];
 const ATTR = { 'sword fighting': 'sword', 'axe fighting': 'axe', 'club fighting': 'club', 'distance fighting': 'dist', 'fist fighting': 'fist', 'magic level': 'ml', shielding: 'shield', speed: 'speed' };
 const SKN = { sword: 'sword', axe: 'axe', club: 'club', dist: 'distance', fist: 'fist', ml: 'magic level', shield: 'shielding', speed: 'speed' };
-let gear = store.get('gear5', null), gearBusy = false, gearProg = '';
+/* TibiaWiki's trade value estimate: low end of the range; Negotiable/unknown = -1 */
+const wikiVal = v => { v = String(v || '').toLowerCase().replace(/,/g, ''); if (!v || /negotiable|\?/.test(v)) return v ? -1 : 0; const m = v.match(/(\d+(?:\.\d+)?)\s*(kk|k)?/); return m ? Math.round(+m[1] * (m[2] === 'kk' ? 1e6 : m[2] === 'k' ? 1e3 : 1)) : 0; };
+let gear = store.get('gear6', null), gearBusy = false, gearProg = '';
 function gearParse(src, title, kind) {
   if (/\((?:un)?(?:equipped|used|active|activated|charged|uncharged|worn)\)/i.test(title)) return null; // item states, not items
   const f = wikiBox(src), n = v => { const m = String(v || '').replace(/,/g, '').match(/-?\d+(?:\.\d+)?/); return m ? +m[0] : 0; }, r = {}, b = {}, ea = {}; // first number: "40 (16)" is 40
@@ -94,7 +96,7 @@ function gearParse(src, title, kind) {
   String(f.elementattack || '').replace(/([a-z]+)\s*\+?\s*(\d+)/gi, (m, e, v) => { e = e.toLowerCase(); if (EL.includes(e)) ea[e] = +v; });
   const vr = String(f.vocrequired || '').toLowerCase(), voc = !vr || /none|all|--/.test(vr) ? '' : VOCS.map(v => v[0]).filter(v => vr.includes(v.replace(/er$/, '')) || vr.includes(v)).join(',');
   const dr = String(f.damagerange || '').match(/(\d+)\s*-\s*(\d+)/);
-  const it = { n: wikiClean(f.name) || title, k: kind, l: n(f.levelrequired), v: voc, a: n(f.armor), r, i: n(f.imbueslots), b, at: n(f.attack), df: n(f.defense), ea, h: /two|both/i.test(f.hands || f.slot || '') ? 2 : 1, dt: wikiClean(f.damagetype).toLowerCase(), dm: dr ? (+dr[1] + +dr[2]) / 2 : 0, am: n(f.atk_mod), u: n(f.upgradeclass), st: wikiClean(f.secondarytype).toLowerCase(), wt: wikiClean(f.weapontype).toLowerCase(),
+  const it = { n: wikiClean(f.name) || title, k: kind, l: n(f.levelrequired), v: voc, a: n(f.armor), r, i: n(f.imbueslots), b, at: n(f.attack), df: n(f.defense), ea, h: /two|both/i.test(f.hands || f.slot || '') ? 2 : 1, dt: wikiClean(f.damagetype).toLowerCase(), dm: dr ? (+dr[1] + +dr[2]) / 2 : 0, am: n(f.atk_mod), u: n(f.upgradeclass), st: wikiClean(f.secondarytype).toLowerCase(), wt: wikiClean(f.weapontype).toLowerCase(), p: wikiVal(wikiClean(f.value)),
     q: /^yes/i.test(f.marketable || '') || /Dropped By\|[^}\s]/i.test(f.droppedby || '') || (wikiClean(f.buyfrom) && !/^-+$/.test(wikiClean(f.buyfrom))) ? 0 : 1 }; // q: not on the market, not dropped, not sold = event/oddity
   if (['sword', 'axe', 'club', 'fist'].includes(kind) && it.wt && !it.wt.includes(kind)) return null; // e.g. Throwing Axe is filed under axes but thrown
   if (!it.a && !it.at && !it.dm && !it.am && !Object.keys(r).length && !Object.keys(b).length && !Object.keys(ea).length && !['ring', 'amulet', 'quiver', 'book'].includes(kind)) return null; // decorative / quest junk
@@ -113,7 +115,7 @@ async function gearLoad(force) {
       const j = await getJ(`${WAPI}&prop=revisions&rvprop=content&rvslots=main&titles=${encodeURIComponent(u.slice(i, i + 50).join('|'))}`);
       (j.query.pages || []).forEach(p => { const g = p.revisions && /\{\{Infobox Object/i.test(p.revisions[0].slots.main.content) && gearParse(p.revisions[0].slots.main.content, p.title, kindOf[p.title]); if (g) items.push(g); });
     }
-    gear = { t: Date.now(), items }; store.set('gear5', gear); try { ['gear', 'gear2', 'gear3', 'gear4'].forEach(k => localStorage.removeItem('hdm.' + k)); } catch (e) {}
+    gear = { t: Date.now(), items }; store.set('gear6', gear); try { ['gear', 'gear2', 'gear3', 'gear4', 'gear5'].forEach(k => localStorage.removeItem('hdm.' + k)); } catch (e) {}
   } finally { gearBusy = false; gearProg = ''; tick(); }
   return gear;
 }
@@ -121,7 +123,7 @@ async function gearLoad(force) {
 const VOCG = { knight: { w: ['sword', 'axe', 'club'], off: ['shield'], sk: null }, paladin: { w: ['dist'], off: ['quiver', 'shield'], sk: 'dist', ammo: 1 }, sorcerer: { w: ['wand'], off: ['book'], sk: 'ml' }, druid: { w: ['rod'], off: ['book'], sk: 'ml' }, monk: { w: ['fist'], off: [], sk: 'fist' } };
 function gearScore(it, voc, o = {}) { // bigger is better; o.skill = knight weapon skill, o.take = damage mix (%), o.prot = protection only
   const g = VOCG[voc] || VOCG.knight, sk = g.sk || o.skill || 'sword', b = it.b || {}, r = it.r || {};
-  const res = o.take ? Object.entries(r).reduce((a, [e, v]) => a + (o.take[e] || 0) * v / 100, 0) : Object.values(r).reduce((a, v) => a + (v > 0 ? v * .12 : v * .3), 0);
+  const res = o.take ? Object.entries(r).reduce((a, [e, v]) => a + (o.take[e] || 0) * v / 100, 0) : Object.entries(r).reduce((a, [e, v]) => a + (v > 0 ? v * (e === 'physical' ? .8 : .35) : v * .5), 0); // general hunting: physical protection is worth most
   if (o.prot) return res;
   const kind = it.k;
   if (GSLOT[kind] === 'Weapon') {
@@ -132,7 +134,7 @@ function gearScore(it, voc, o = {}) { // bigger is better; o.skill = knight weap
     return ((it.at || 0) + ea + 3 * (b[kind] || 0) + (it.h === 1 ? .25 * (it.df || 0) : 0) + 2 * (it.i || 0) + (it.u || 0) + res) * (it.q ? .5 : 1);
   }
   if (kind === 'ammo') return ((it.at || 0) + Object.values(it.ea || {}).reduce((a, v) => a + v, 0)) * (it.q ? .5 : 1);
-  return (it.q ? .5 : 1) * (1.5 * (it.a || 0) + (kind === 'shield' ? .5 * (it.df || 0) : 0) + 4 * (b[sk] || 0) + (voc === 'knight' ? 1.5 * (b.shield || 0) : 0) + .1 * Math.min(40, b.speed || 0) + res * (o.take ? 3 : 1) + (it.i || 0) + (it.u || 0) + (it.l || 0) / 100);
+  return (it.q ? .5 : 1) * ((it.a || 0) + (kind === 'shield' ? .5 * (it.df || 0) : 0) + 4 * (b[sk] || 0) + (voc === 'knight' ? 1.5 * (b.shield || 0) : 0) + .1 * Math.min(40, b.speed || 0) + res * (o.take ? 3 : 1) + (it.i || 0) + (it.u || 0) + (it.l || 0) / 100);
 }
 function gearSuggest(voc, level, o = {}) { // → [{ slot, top: [{ it, s }] }]
   if (!gear || !gear.items) return [];
@@ -140,8 +142,13 @@ function gearSuggest(voc, level, o = {}) { // → [{ slot, top: [{ it, s }] }]
   const per = {}, ok = it => (!it.v || it.v.split(',').includes(voc)) && (!level || (it.l || 0) <= level) && !it.q;
   const best = re => Math.max(0, ...gear.items.filter(it => it.k === 'ammo' && re.test(it.n) && ok(it)).map(it => it.at || 0));
   if (voc === 'paladin') o = { ...o, ammo: { arrow: best(/arrow/i), bolt: best(/bolt/i) } };
+  // prices: o.price(it) → gp (market or wiki estimate), 0 = no data, -1 = "Negotiable" with no market data.
+  // collector items (Golden Helmet, The Epiphany…) never count; o.budget caps the price of each piece.
+  const price = it => o.price ? o.price(it) : (it.p || 0), rare = o.rare || 1e9;
   gear.items.forEach(it => {
     if (!kinds.has(it.k) || (it.v && !it.v.split(',').includes(voc)) || (level && (it.l || 0) > level)) return;
+    const p = price(it); if ((it.p || 0) >= 1e9 || p >= rare) return; // collector pieces only: real end-game gear can cost 100kk+
+    if (o.budget && (p > o.budget || (p < 0 && !o.unknownOk))) return;
     const s = gearScore(it, voc, o); if (o.prot ? s <= .2 : s <= 0) return;
     const k = GSLOT[it.k]; (per[k] = per[k] || []).push({ it, s });
   });
