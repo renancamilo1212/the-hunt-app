@@ -407,3 +407,6 @@ body.mobile .top{padding-top:max(10px,env(safe-area-inset-top))}
 .qdl{list-style:none;margin:0;padding:0}.qdl li{display:flex;flex-direction:column;padding:5px 0;border-bottom:1px solid var(--line)}.qdl li .ctl{margin:0}.qdl li small{padding-left:24px}
 @media(max-width:760px){.qwrap{flex-direction:column}.qside{flex:none;width:100%;position:static;order:2}.qside .card{max-height:none}}
 .qside summary{cursor:pointer;color:var(--gold);margin:2px 0 6px}
+/* update banner */
+.updbar{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:min(520px,calc(100vw - 32px));padding:10px 14px;background:var(--panel,#2b2b2b);border:1px solid var(--gold,#c9a54a);border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.updbar span{flex:1;min-width:180px}

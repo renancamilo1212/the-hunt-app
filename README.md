@@ -61,6 +61,7 @@ Always the latest version:
 
 **App**
 - **Settings & backup:** save everything to a file and restore it on another PC.
+- **Auto-update:** the Windows app checks GitHub every few hours, downloads the new version in the background (size and SHA-256 checked) and installs it when you quit or click **Restart now**. The Android app shows a banner with the download link.
 
 ### Windows extras
 - **Shift + Numpad Enter** brings the app up from anywhere (you can change the hotkey).

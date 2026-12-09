@@ -33,5 +33,10 @@ contextBridge.exposeInMainWorld('desk', {
   spritesSize: () => ipcRenderer.invoke('sprites:size'),
   spritesClear: () => ipcRenderer.invoke('sprites:clear'),
   version: () => ipcRenderer.invoke('app:version'),
+  updGet: () => ipcRenderer.invoke('upd:get'),
+  updCheck: () => ipcRenderer.invoke('upd:check'),
+  updInstall: () => ipcRenderer.invoke('upd:install'),
+  updPage: () => ipcRenderer.invoke('upd:page'),
+  onUpd: (cb) => ipcRenderer.on('upd:state', (_e, s) => cb(s)),
   onShot: (cb) => { ipcRenderer.on('shot:start', (_e, n) => cb('start', n)); ipcRenderer.on('shot:read', (_e, r) => cb('read', r)); ipcRenderer.on('shot:error', (_e, r) => cb('error', r)); }
 });

@@ -140,7 +140,7 @@ function createWindow() {
     n.show(); return true;
   });
 }
-app.on('will-quit', () => { globalShortcut.unregisterAll(); npStop(); });
+app.on('will-quit', () => { if (app.isReady()) globalShortcut.unregisterAll(); npStop(); });
 /* sprites and art (TibiaWiki, tibia.com) kept on disk: they show up instantly and offline. Everything else passes straight through. */
 const IMG_HOSTS = ['static.wikia.nocookie.net', 'static.tibia.com'];
 const sprDir = () => path.join(app.getPath('userData'), 'sprites');
@@ -373,7 +373,85 @@ function autoStartFollow() {
     const m = !e && String(out).match(/REG_SZ\s+"([^"]+)"/); if (m && m[1] !== exePath() && /Portable/i.test(m[1])) autoStart(true);
   });
 }
+/* ---------- auto-update from the GitHub releases (packaged Windows builds only) ----------
+   Checks on start and every 6 hours, downloads the matching build (portable or installer) in the background,
+   checks its size and SHA-256 against GitHub's, then installs when the app quits, at once if the window is hidden in the tray,
+   or when "Restart now" is clicked. */
+const UPD_REPO = 'renancamilo1212/the-hunt-app', UPD_UA = 'HuntDosMininu/1.0 (desktop app)';
+let upd = { state: 'idle', cur: app.getVersion() }, updTimer = null;
+const vNum = v => String(v).replace(/^v/, '').split('.').map(n => parseInt(n, 10) || 0);
+const vNewer = (a, b) => { a = vNum(a); b = vNum(b); for (let i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); return false; };
+const updSet = o => { upd = { cur: app.getVersion(), ...o }; BrowserWindow.getAllWindows().forEach(w => { try { w.webContents.send('upd:state', updPublic()); } catch {} }); };
+const updPublic = () => ({ state: upd.state, cur: upd.cur, v: upd.v, pct: upd.pct, msg: upd.msg, at: upd.at, auto: app.isPackaged && process.platform === 'win32' });
+const isPortable = () => !!process.env.PORTABLE_EXECUTABLE_FILE;
+async function updCheck() {
+  if (!app.isPackaged || process.platform !== 'win32') return updPublic();
+  if (['checking', 'downloading', 'ready', 'installing'].includes(upd.state)) return updPublic();
+  updSet({ state: 'checking' });
+  try {
+    const r = await net.fetch(`https://api.github.com/repos/${UPD_REPO}/releases/latest`, { headers: { 'User-Agent': UPD_UA, Accept: 'application/vnd.github+json' } });
+    if (!r.ok) throw new Error('GitHub said HTTP ' + r.status);
+    const j = await r.json(), v = String(j.tag_name || '').replace(/^v/, '');
+    if (!/^\d+\.\d+\.\d+$/.test(v)) throw new Error('odd release tag ' + j.tag_name);
+    if (!vNewer(v, app.getVersion())) { updSet({ state: 'latest', at: Date.now() }); return updPublic(); }
+    const want = isPortable() ? `TheHuntApp-Portable-${v}.exe` : `TheHuntApp-Setup-${v}.exe`, a = (j.assets || []).find(x => x.name === want);
+    if (!a) throw new Error(`v${v} has no ${want} yet (still building?)`);
+    const u = new URL(a.browser_download_url);
+    if (u.protocol !== 'https:' || u.hostname !== 'github.com' || !u.pathname.startsWith(`/${UPD_REPO}/releases/download/`)) throw new Error('unexpected download address');
+    const dir = path.join(app.getPath('userData'), 'update'), file = path.join(dir, want), sha = String(a.digest || '').replace(/^sha256:/, '').toLowerCase();
+    fs.mkdirSync(dir, { recursive: true });
+    const hashOf = f => new Promise((res, rej) => { const h = crypto.createHash('sha256'); fs.createReadStream(f).on('data', d => h.update(d)).on('end', () => res(h.digest('hex'))).on('error', rej); });
+    const good = async f => fs.existsSync(f) && fs.statSync(f).size === a.size && (!sha || await hashOf(f) === sha);
+    if (!(await good(file))) {
+      updSet({ state: 'downloading', v, pct: 0 });
+      const d = await net.fetch(u.href, { headers: { 'User-Agent': UPD_UA } });
+      if (!d.ok || !d.body) throw new Error('download failed: HTTP ' + d.status);
+      const tmp = file + '.part', out = fs.createWriteStream(tmp), rd = d.body.getReader(); let got = 0, last = -1;
+      try {
+        for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length;
+          if (!out.write(Buffer.from(value))) await new Promise(res => out.once('drain', res));
+          const p = Math.floor(got * 100 / (a.size || 1)); if (p !== last) { last = p; updSet({ state: 'downloading', v, pct: p }); } }
+      } finally { await new Promise(res => out.end(res)); }
+      fs.renameSync(tmp, file);
+      if (!(await good(file))) { try { fs.unlinkSync(file); } catch {} throw new Error('the download did not match GitHub\'s size/checksum'); }
+    }
+    fs.readdirSync(dir).filter(n => n !== want).forEach(n => { try { fs.unlinkSync(path.join(dir, n)); } catch {} }); // older downloads
+    upd.file = file; updSet({ state: 'ready', v }); upd.file = file;
+    const w = BrowserWindow.getAllWindows()[0];
+    if (!w || !w.isVisible()) return updInstall(); // nobody looking: just do it
+    if (Notification.isSupported()) { const n = new Notification({ title: `The Hunt App ${v} is ready`, body: 'It installs when you quit the app. Click to restart now.', icon: path.join(__dirname, 'build', 'icon.png') }); n.on('click', () => updInstall()); n.show(); }
+  } catch (e) { logErr('update', e); updSet({ state: 'error', msg: String(e && e.message || e).slice(0, 200), at: Date.now() }); }
+  return updPublic();
+}
+function updLaunch() { // start the installer / swap the portable exe once this process has gone
+  const file = upd.file; if (!file || !fs.existsSync(file)) return false;
+  const q = s => "'" + String(s).replace(/'/g, "''") + "'", wait = `Wait-Process -Id ${process.pid} -Timeout 60 -ErrorAction SilentlyContinue; `;
+  let ps;
+  if (isPortable()) {
+    const old = process.env.PORTABLE_EXECUTABLE_FILE, dest = path.join(path.dirname(old), path.basename(file));
+    try { if (dest !== old) fs.copyFileSync(file, dest); } catch (e) { logErr('update', e); return false; } // e.g. a read-only folder
+    ps = wait + (dest !== old ? `for ($i = 0; $i -lt 30; $i++) { try { Remove-Item -LiteralPath ${q(old)} -Force -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 700 } }; ` : 'Start-Sleep 2; ') +
+      `Start-Process -FilePath ${q(dest)}`;
+  } else ps = wait + `Start-Process -FilePath ${q(file)} -ArgumentList '/S','--force-run'`; // NSIS: silent, same folder, starts the app afterwards
+  // a helper that outlives this app: Electron kills its own children on quit and a "detached" PowerShell never starts, but one launched via cmd's start does
+  try {
+    spawn('cmd.exe', ['/c', 'start', '""', '/min', 'powershell.exe', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  } catch (e) { logErr('update', e); return false; }
+  return true;
+}
+function updInstall() {
+  if (upd.state !== 'ready') return false;
+  if (!updLaunch()) { updSet({ state: 'error', msg: 'Could not start the update. Download it from GitHub instead.' }); return false; }
+  upd.state = 'installing'; quitting = true; app.quit(); return true;
+}
+app.on('before-quit', () => { if (upd.state === 'ready' && updLaunch()) upd.state = 'installing'; }); // quitting with an update waiting: install it
+ipcMain.handle('upd:get', () => updPublic());
+ipcMain.handle('upd:check', () => updCheck());
+ipcMain.handle('upd:install', () => updInstall());
+ipcMain.handle('upd:page', () => shell.openExternal(`https://github.com/${UPD_REPO}/releases/latest`));
+function updStart() { if (!app.isPackaged || process.platform !== 'win32') return; setTimeout(updCheck, 20e3); updTimer = setInterval(updCheck, 6 * 36e5); }
+
 if (!app.requestSingleInstanceLock()) app.quit();
-else app.whenReady().then(() => { portableShortcut(); toastIdentity(); autoStartFollow(); createWindow(); });
+else app.whenReady().then(() => { portableShortcut(); toastIdentity(); autoStartFollow(); createWindow(); updStart(); });
 app.on('before-quit', () => { quitting = true; });
 app.on('window-all-closed', () => app.quit());

@@ -22,7 +22,9 @@ tool('settings', 'App', 'Settings & backup', `
   <h4>Image cache</h4><div class="row"><span class="note" id="stSpr">…</span><span style="flex:1"></span><button class="btn sm" id="stSprClr">Clear</button></div>
   <p class="note">Sprites and art are kept on disk so they show instantly and offline.</p>
 </div><div class="card"><h2>Diagnostics</h2>
-  <p class="note" id="stVer"></p><div id="stHealth"></div>
+  <p class="note" id="stVer"></p>
+  <div class="row"><span class="note" id="stUpd">Updates: not checked yet</span><span style="flex:1"></span><button class="btn sm" id="stUpdC">Check for updates</button><button class="btn sm" id="stUpdP">Releases</button></div>
+  <div id="stHealth"></div>
   <h4>Error log</h4><div class="row"><span class="note" id="stLogN">…</span><span style="flex:1"></span><button class="btn sm" id="stLogO">Open log file</button><button class="btn sm" id="stLogC">Clear</button></div>
   <pre class="log" id="stLog" hidden></pre>
 </div></div>`, () => {

@@ -102,6 +102,8 @@ function deskSettings() {
   const spr = () => d && d.spritesSize && d.spritesSize().then(s => { $('stSpr').textContent = `${s.n} images, ${(s.bytes / 1048576).toFixed(1)} MB`; });
   spr(); $('stSprClr').onclick = async () => { if (d && d.spritesClear) { await d.spritesClear(); spr(); toast('Image cache cleared'); } };
   if (d && d.version) d.version().then(v => { $('stVer').textContent = 'Version ' + v; });
+  if (typeof updLine === 'function') updLine();
+  if (typeof updLine === 'function') updLine();
   const logs = () => d && d.logRead && d.logRead().then(t => { const l = t.trim().split('\n').filter(Boolean); $('stLogN').textContent = l.length ? `${l.length} line${l.length > 1 ? 's' : ''}` : 'No errors logged'; $('stLog').textContent = l.slice(-40).join('\n'); $('stLog').hidden = !l.length; });
   logs();
   $('stLogO').onclick = () => d && d.logOpen && d.logOpen();
