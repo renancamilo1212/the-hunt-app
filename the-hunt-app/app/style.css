@@ -401,3 +401,9 @@ body.mobile .top{padding-top:max(10px,env(safe-area-inset-top))}
 .hcat b{display:block;margin:2px 0 6px;color:var(--gold);font-size:13px}
 .top .srch{display:grid;place-items:center;width:30px;height:26px;padding:0}.top .srch img{width:16px;height:16px;image-rendering:pixelated}
 #scrim{display:none}@media(max-width:760px){body.menu-open #scrim{display:block;position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.55)}}
+/* Suggested quests: Done list on the right */
+.qwrap{display:flex;gap:14px;align-items:flex-start}.qmain{flex:1;min-width:0}.qmain>.card+.card{margin-top:14px}
+.qside{flex:0 0 250px;position:sticky;top:90px;order:2}.qside .card{max-height:calc(100vh - 110px);overflow:auto}
+.qdl{list-style:none;margin:0;padding:0}.qdl li{display:flex;flex-direction:column;padding:5px 0;border-bottom:1px solid var(--line)}.qdl li .ctl{margin:0}.qdl li small{padding-left:24px}
+@media(max-width:760px){.qwrap{flex-direction:column}.qside{flex:none;width:100%;position:static;order:2}.qside .card{max-height:none}}
+.qside summary{cursor:pointer;color:var(--gold);margin:2px 0 6px}
