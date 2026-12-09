@@ -28,6 +28,7 @@ Always the latest version:
 - **Market prices:** item prices for your world, price history, alerts, and reading prices from a Market screenshot.
 - **Boosted hunt:** where to hunt today's boosted creature, ranked for your level and vocation.
 - **Suggested hunts:** hunting places for your level, split into **solo** and **duo** (pick your partner's vocation and level).
+- **Suggested quests:** quests for your level with rewards, dangers and a solo-or-team hint. Tick the ones you've done (per character).
 - **Hunt prep:** pick a creature or a hunting spot and get what to wear, what to hit with and what to bring.
 
 **Trackers**
