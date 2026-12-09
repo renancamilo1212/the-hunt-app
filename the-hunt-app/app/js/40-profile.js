@@ -91,7 +91,7 @@ function setupWizard() {
     if (step === 2) m.innerHTML = `<div class="mbox"><div class="dots">${dots}</div><h2>Last bits</h2>
       <label class="ctl"><input type="checkbox" id="wzAuto"> Start with Windows (quietly, in the tray)</label>
       <label class="ctl"><input type="checkbox" id="wzNote"${kept.alertsOff ? '' : ' checked'}> Desktop alerts (boss ready, reminders, price alerts)</label>
-      <p class="note">Shortcuts: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> shows or hides the app from anywhere, even inside Tibia. <kbd>Ctrl</kbd>+<kbd>K</kbd> searches every tool, boss, item and character. The tray icon has a compact overlay with your timers.</p>
+      <p class="note">Shortcuts: <kbd>Shift</kbd>+<kbd>Numpad Enter</kbd> shows or hides the app from anywhere, even inside Tibia. <kbd>Ctrl</kbd>+<kbd>K</kbd> searches every tool, boss, item and character. The tray icon has a compact overlay with your timers.</p>
       <div class="row mfoot"><button class="btn" id="wzBack">Back</button><span style="flex:1"></span><button class="btn pri" id="wzNext">Done</button></div></div>`;
     const nx = $('wzNext'), bk = $('wzBack'), sk = $('wzSkip');
     if (sk) sk.onclick = close; if (bk) bk.onclick = () => { step--; draw(); };

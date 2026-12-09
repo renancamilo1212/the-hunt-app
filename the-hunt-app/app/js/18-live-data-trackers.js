@@ -1,6 +1,6 @@
 /* ================= LIVE DATA & TRACKERS ================= */
 const getJ = url => hTrack(url, window.desk && window.desk.get ? window.desk.get(url) : fetch(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }));
-const TD = 'https://api.tibiadata.com/v4/', MK = 'https://api.tibiamarket.top/';
+const TD = 'https://api.tibiadata.com/v4/', tdName = n => encodeURIComponent(String(n).trim()).replace(/%20/g, '+'), MK = 'https://api.tibiamarket.top/';  // TibiaData 502s on %20 in names (2026-12), "+" works
 const ukT = (t, o = { weekday: 'short', hour: '2-digit', minute: '2-digit' }) => new Date(t).toLocaleString('en-GB', { timeZone: 'Europe/London', ...o });
 const until = t => { const ms = t - Date.now(); return ms <= 0 ? 'now' : dur(ms / 36e5); };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);

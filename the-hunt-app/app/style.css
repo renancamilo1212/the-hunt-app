@@ -400,3 +400,4 @@ body.mobile .top{padding-top:max(10px,env(safe-area-inset-top))}
 @media(max-width:760px){.hwrap{flex-direction:column}.hcat{flex:none;width:200px;max-width:100%;margin:0 auto;position:static}}
 .hcat b{display:block;margin:2px 0 6px;color:var(--gold);font-size:13px}
 .top .srch{display:grid;place-items:center;width:30px;height:26px;padding:0}.top .srch img{width:16px;height:16px;image-rendering:pixelated}
+#scrim{display:none}@media(max-width:760px){body.menu-open #scrim{display:block;position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.55)}}

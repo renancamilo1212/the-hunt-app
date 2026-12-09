@@ -1,7 +1,7 @@
 /* ---------- Friends online ---------- */
 let fr = store.get('friends', []), frLast = 0, frAll = 0, frBusy = false, frMsg = '';
 async function frChar(name) {
-  const j = await getJ(TD + 'character/' + encodeURIComponent(name)), c = j.character && j.character.character;
+  const j = await getJ(TD + 'character/' + tdName(name)), c = j.character && j.character.character;
   if (!c || !c.name) throw new Error('Character not found');
   return { c, d: (j.character.deaths || [])[0] };
 }
@@ -10,7 +10,7 @@ async function pollFriends() {
   const al = k => kept[k] !== false;
   try {
     const online = {};
-    for (const w of [...new Set(fr.map(f => f.world))]) { const j = await getJ(TD + 'world/' + encodeURIComponent(w)); ((j.world && j.world.online_players) || []).forEach(p => online[p.name.toLowerCase()] = p); }
+    for (const w of [...new Set(fr.map(f => f.world))]) { const j = await getJ(TD + 'world/' + tdName(w)); ((j.world && j.world.online_players) || []).forEach(p => online[p.name.toLowerCase()] = p); }
     const check = [];
     fr.forEach(f => {
       const p = online[f.name.toLowerCase()], was = f.online;
