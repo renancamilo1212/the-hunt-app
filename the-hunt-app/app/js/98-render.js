@@ -18,9 +18,9 @@
     for (const k of ON) if (a[k]) a[k] = null;
     kids(a, b);
     const t = a.nodeName, live = a === document.activeElement;
-    if (t === 'INPUT' && a.type !== 'file' && !live) {
-      if (a.type === 'checkbox' || a.type === 'radio') a.checked = b.hasAttribute('checked'); else a.value = b.getAttribute('value') || '';
-    } else if (t === 'TEXTAREA' && !live) a.value = b.textContent;
+    if (t === 'INPUT' && (a.type === 'checkbox' || a.type === 'radio')) a.checked = b.hasAttribute('checked'); // even when focused: a reused tick box must not carry the last tick to the next row
+    else if (t === 'INPUT' && a.type !== 'file' && !live) a.value = b.getAttribute('value') || '';
+    else if (t === 'TEXTAREA' && !live) a.value = b.textContent;
     else if (t === 'SELECT' && !live) { const o = [...a.options].findIndex(o => o.hasAttribute('selected')); a.selectedIndex = o >= 0 ? o : a.options.length ? 0 : -1; }
   }
   function kids(a, b) {

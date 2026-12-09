@@ -1,5 +1,5 @@
 /* ---------- Suggested quests: every TibiaWiki quest with an infobox, picked for your level, with a done list per character ---------- */
-let qsData = store.get('qsData', null), qsBusy = false, qsErr = '', qsAll = { r: false, u: false }, qsDone = store.get('qsDone', {});
+let qsData = store.get('qsData', null), qsBusy = false, qsErr = '', qsAll = { r: false, u: false, d: false }, qsDone = store.get('qsDone', {});
 const qsNum = v => { const m = String(v || '').match(/\d+/); return m ? +m[0] : 0; };
 const qsKey = () => ((me && me.name) || 'you').toLowerCase();
 async function qsLoad(force) {
@@ -49,7 +49,7 @@ const qsTable = rows => `<table><thead><tr><th>Quest</th><th class="n">Level</th
   <td><small>${esc(x.q.reward || '–')}</small>${x.q.time ? `<br><small class="note">Takes ${esc(x.q.time)}</small>` : ''}</td>
   <td><label class="ctl"><input type="checkbox" data-qd="${esc(x.q.page)}"${x.done ? ' checked' : ''} aria-label="Done: ${esc(x.q.name)}"></label></td></tr>`).join('')}</tbody></table>`;
 tool('quests', 'Live', 'Suggested quests', `
-<p class="lead">Quests you can do at your level, from every quest on TibiaWiki: rewards, where it starts, what's dangerous, and whether to bring a team. Tick the ones you've done; it remembers per character.</p>
+<p class="lead">Quests you can do at your level, from every quest on TibiaWiki: rewards, where it starts, what's dangerous, and whether to bring a team. Tick the ones you've done and they move to the Done list at the bottom (one list per character).</p>
 <div class="card"><div class="g2">
   <div><label for="qsV">Your vocation</label><select id="qsV" data-keep>${opts(VOCS, 'knight')}</select></div>
   <div><label for="qsL">Your level</label><input id="qsL" type="number" min="1" value="300" data-keep></div>
@@ -59,6 +59,7 @@ tool('quests', 'Live', 'Suggested quests', `
   <div class="row" id="qsChars" style="margin-top:8px"></div></div>
 <div class="card" id="qsReady"></div>
 <div class="card" id="qsUp"></div>
+<div class="card" id="qsDoneC"></div>
 <p class="note" id="qsFoot"></p>`, () => {
   if (!kept.qsL && me && me.level) { $('qsL').value = me.level; if (me.voc) $('qsV').value = vocKey(me.voc) || $('qsV').value; }
   const known = Object.values(chars).filter(x => x.level).slice(0, 8);
@@ -74,6 +75,9 @@ tool('quests', 'Live', 'Suggested quests', `
     $(id).innerHTML = `<h2>${title} <small class="note">${rows.length} quest${rows.length === 1 ? '' : 's'}</small></h2>${rows.length ? qsTable(rows.slice(0, n)) : `<p class="note">${empty}</p>`}${rows.length > 15 ? `<button class="btn sm" data-qall="${k}">${qsAll[k] ? 'Show the first 15' : `Show all ${rows.length}`}</button>` : ''}`; };
   part('qsReady', 'r', `Ready for you · level ${L} ${esc(V)}`, ready, 'Nothing matches. Try clearing the search or unticking Hide done.');
   part('qsUp', 'u', 'Coming up', up, 'Nothing in the next 60 levels.');
+  const dm = qsDone[qsKey()] || {}, doneRows = qsData.qs.filter(q => dm[q.page]).sort((a, b) => dm[b.page] - dm[a.page]).map(q => ({ q, rec: q.rec || q.lvl, S: 0, done: true, why: 'Ticked done ' + ukT(dm[q.page], { day: '2-digit', month: 'short', year: 'numeric' }) }));
+  $('qsDoneC').innerHTML = `<h2>Done · ${esc(who)} <small class="note">${doneRows.length} quest${doneRows.length === 1 ? '' : 's'}</small></h2>${doneRows.length ? `<details${qsAll.d ? ' open' : ''} id="qsDD"><summary>Show them</summary>${qsTable(doneRows)}<p class="note">Untick one to put it back in the lists.</p></details>` : '<p class="note">Tick a quest in the lists above and it moves here. Each character has its own list.</p>'}`;
+  if ($('qsDD')) $('qsDD').ontoggle = () => { qsAll.d = $('qsDD').open; };
   $('qsFoot').innerHTML = `${nDone ? `${nDone} quest${nDone === 1 ? '' : 's'} ticked done for ${esc(who)}. ` : ''}Levels are TibiaWiki's minimum and recommended levels. TibiaWiki has no solo/team field, so “solo ~” uses the same margin as Suggested hunts (×1.3 knights, paladins and monks, ×1.4 sorcerers, ×1.6 druids) unless the page gives its own solo level; <small class="tag">team</small> means the page's text mentions a team. Bosses at the end of a quest often need one regardless. ${qsData.qs.length} quests, fetched ${ukT(qsData.t)}. <button class="btn sm" id="qsRef">Refresh from TibiaWiki</button>`;
   $('qsRef').onclick = () => qsLoad(true);
   document.querySelectorAll('#v-quests [data-qall]').forEach(b => b.onclick = () => { qsAll[b.dataset.qall] = !qsAll[b.dataset.qall]; run('quests'); });
