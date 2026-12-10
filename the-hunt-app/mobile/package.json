@@ -1,11 +1,11 @@
 {
   "name": "hunt-dos-mininu-mobile",
   "private": true,
-  "version": "1.9.5",
+  "version": "1.9.6",
   "description": "Android build of The Hunt App (Capacitor wrapper around ../app)",
   "scripts": {
     "sync": "node sync.js && npx cap sync android",
-    "apk": "npm run sync && cd android && gradlew.bat assembleDebug"
+    "apk": "npm run sync && cd android && gradlew.bat assembleRelease"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.1",

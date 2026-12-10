@@ -1,7 +1,7 @@
 {
   "name": "hunt-dos-mininu",
   "productName": "The Hunt App",
-  "version": "1.9.5",
+  "version": "1.9.6",
   "description": "Loot split and Tibia calculators for the squad",
   "main": "main.js",
   "author": "The Hunt App",
@@ -9,7 +9,7 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win nsis portable",
-    "test": "node --test tests/app.test.js"
+    "test": "node --check main.js && node --check preload.js && node --test tests/app.test.js"
   },
   "build": {
     "appId": "com.huntdosmininu.app",
@@ -17,9 +17,14 @@
     "files": [
       "main.js",
       "ocr.ps1",
+      "hotkey.ps1",
       "preload.js",
       "build/icon.png",
       "app/**/*"
+    ],
+    "asarUnpack": [
+      "ocr.ps1",
+      "hotkey.ps1"
     ],
     "directories": {
       "output": "dist",
@@ -43,7 +48,7 @@
     }
   },
   "devDependencies": {
-    "electron": "^45.6.1",
+    "electron": "^45.7.0",
     "electron-builder": "^26.18.0"
   }
 }

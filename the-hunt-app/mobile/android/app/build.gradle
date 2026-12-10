@@ -24,7 +24,10 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled true
+            // a release build (not debuggable, no WebView inspector) signed with the same debug key as every APK so far,
+            // so it still installs over the one on the phone and keeps its data
+            signingConfig signingConfigs.debug
+            minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

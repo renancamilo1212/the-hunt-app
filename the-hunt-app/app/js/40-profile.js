@@ -52,7 +52,7 @@ function mePop() {
     const look = async () => {
       const n = $('meN').value.trim(); if (!n) return $('meN').focus();
       $('meMsg').textContent = 'Looking up ' + n + ' on TibiaData…';
-      try { const c = await charInfo(n, true); if (!c) throw new Error('not found'); meSet(meFrom(c)); toast(`Now playing ${c.name}`); draw(`${c.name}: level ${c.level} ${c.voc}, ${c.world}.`); }
+      try { const c = await charInfo(n, true); if (!c) throw new Error('not found'); meSet(meFrom(c)); toast(`Now playing ${c.name}`); draw(esc(`${c.name}: level ${c.level} ${c.voc}, ${c.world}.`)); }
       catch (e) { meSet({ name: n }); draw(`TibiaData didn't answer for ${esc(n)} (${errMsg(e)}). Fill level, vocation and world yourself.`); }
     };
     $('meGo').onclick = look; $('meN').onkeydown = ev => { if (ev.key === 'Enter') look(); };

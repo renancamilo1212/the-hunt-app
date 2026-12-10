@@ -57,5 +57,8 @@ jobs:
         run: |
           V=$(node -p "require('./package.json').version")
           cp "rel/TheHuntApp-$V.apk" rel/TheHuntApp.apk
-          if gh release view "v$V" >/dev/null 2>&1; then gh release upload "v$V" rel/* --clobber
+          # a release for this version made from another commit: installed apps already have v$V and would never get this build
+          T=$(gh release view "v$V" --json targetCommitish -q .targetCommitish 2>/dev/null || true)
+          if [ -n "$T" ] && [ "$T" != "$GITHUB_SHA" ]; then echo "::error::v$V was already released from $T. Bump the version in the-hunt-app/package.json (and mobile/package.json)."; exit 1; fi
+          if [ -n "$T" ]; then gh release upload "v$V" rel/* --clobber
           else gh release create "v$V" rel/* --title "The Hunt App $V" --notes "$(git log -1 --format=%B | grep -v Co-Authored-By)" --target "$GITHUB_SHA"; fi

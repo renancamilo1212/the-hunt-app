@@ -3,6 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const { execFile, spawn } = require('child_process');
+const { pathToFileURL } = require('url');
 const crypto = require('crypto');
 // renamed from Hunt dos Mininu to The Hunt App in 1.7.0: keep using the old data folder so nothing saved is lost (dev runs pass their own --user-data-dir)
 if (!process.argv.some(a => a.startsWith('--user-data-dir'))) app.setPath('userData', path.join(app.getPath('appData'), 'Hunt dos Mininu'));
@@ -39,34 +40,13 @@ function loadState() {
 let tray = null, quitting = false, prefs = { tray: true, told: false, hotkey: 'Shift+NumpadEnter', cb: null }, trayInfo = { tip: '', boost: [], soon: [] }, compact = null, hotkeyOk = false;
 /* Numpad Enter: Windows' RegisterHotKey (what globalShortcut uses) can't tell it from the main Enter, so a tiny low-level keyboard
    hook watches for it instead. It only listens for this one key combo and swallows it; it never reads or sends anything else. */
-const NP_HOOK = `Add-Type @'
-using System; using System.Runtime.InteropServices;
-public static class HdmHook {
-  delegate IntPtr Proc(int n, IntPtr w, IntPtr l);
-  [DllImport("user32.dll")] static extern IntPtr SetWindowsHookEx(int id, Proc p, IntPtr h, uint t);
-  [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr h, int n, IntPtr w, IntPtr l);
-  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int k);
-  [DllImport("user32.dll")] static extern int GetMessage(out MSG m, IntPtr h, uint a, uint b);
-  [DllImport("kernel32.dll")] static extern IntPtr GetModuleHandle(string n);
-  [StructLayout(LayoutKind.Sequential)] public struct MSG { public IntPtr h; public uint m; public IntPtr w; public IntPtr l; public uint t; public int x; public int y; }
-  static Proc keep; static IntPtr hook; static int mods; static bool down;
-  static IntPtr Cb(int n, IntPtr w, IntPtr l) {
-    if (n >= 0 && Marshal.ReadInt32(l) == 13 && (Marshal.ReadInt32(l, 8) & 1) != 0) {
-      int m = (GetAsyncKeyState(0x10) < 0 ? 1 : 0) | (GetAsyncKeyState(0x11) < 0 ? 2 : 0) | (GetAsyncKeyState(0x12) < 0 ? 4 : 0);
-      bool press = (int)w == 0x100 || (int)w == 0x104;
-      if (m == mods || (!press && down)) { if (press && !down) Console.WriteLine("hit"); down = press; return (IntPtr)1; }
-    }
-    return CallNextHookEx(hook, n, w, l);
-  }
-  public static void Run(int m) { mods = m; keep = Cb; hook = SetWindowsHookEx(13, keep, GetModuleHandle(null), 0); Console.WriteLine("ready"); MSG msg; while (GetMessage(out msg, IntPtr.Zero, 0, 0) > 0) {} }
-}
-'@
-[HdmHook]::Run(__MODS__)`;
+// the hook itself lives in hotkey.ps1 (shipped unpacked, run with -File: no encoded commands)
+const PS = f => ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, f).replace(/app\.asar([\\/])/, 'app.asar.unpacked$1')];
 let npProc = null;
 const npStop = () => { if (npProc) { try { npProc.kill(); } catch {} npProc = null; } };
 function npStart(k, toggle) {
   const mods = (/Shift/.test(k) ? 1 : 0) | (/Control|Ctrl/.test(k) ? 2 : 0) | (/Alt/.test(k) ? 4 : 0);
-  const p = npProc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(NP_HOOK.replace('__MODS__', mods), 'utf16le').toString('base64')], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+  const p = npProc = spawn('powershell.exe', PS('hotkey.ps1'), { env: { ...process.env, HDM_MODS: String(mods) }, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
   p.stdout.on('data', d => { if (/hit/.test(String(d))) toggle(); });
   p.on('exit', code => { if (npProc === p) { npProc = null; if (!quitting) setTimeout(() => { if (!npProc && prefs.hotkey === k) npStart(k, toggle); }, 3000); } }); // keep it alive
   p.on('error', e => logErr('hotkey', e));
@@ -104,6 +84,8 @@ function createWindow() {
   Menu.setApplicationMenu(null);
   if (s.max) win.maximize();
   win.setAlwaysOnTop(!!s.pin);
+  const norm = u => { try { return decodeURI(String(u).split(/[?#]/)[0]).toLowerCase(); } catch { return ''; } };
+  const home = pathToFileURL(path.join(__dirname, 'app', 'index.html')).href;
   win.loadFile(path.join(__dirname, 'app', 'index.html'));
   const save = () => { try {
     const b = compact ? compact.b : win.getNormalBounds(), cb = compact ? win.getBounds() : prefs.cb;
@@ -123,7 +105,7 @@ function createWindow() {
   watchShots(win);
   watchClip(win);
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
-  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
+  win.webContents.on('will-navigate', (e, url) => { if (norm(url) !== norm(home)) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } }); // only our own page gets the desk API
   ipcMain.handle('clip:read', () => clipboard.readText());
   ipcMain.handle('clip:write', (_e, t) => { clipboard.writeText(String(t)); return true; });
   ipcMain.handle('pin:toggle', () => { win.setAlwaysOnTop(!win.isAlwaysOnTop()); return win.isAlwaysOnTop(); });
@@ -148,6 +130,7 @@ const sniff = b => b[0] === 0x47 && b[1] === 0x49 ? 'image/gif' : b[0] === 0x89 
 let cached = false;
 function cacheImages() {
   if (cached) return; cached = true;
+  setTimeout(() => fs.promises.readdir(sprDir()).then(n => n.forEach(x => { const f = path.join(sprDir(), x); fs.promises.stat(f).then(st => { if (Date.now() - st.mtimeMs > 90 * 864e5) return fs.promises.unlink(f); }).catch(() => {}); })).catch(() => {}), 60e3); // sprites unused for 90 days go
   const pass = req => net.fetch(req, { bypassCustomProtocolHandlers: true });
   session.defaultSession.protocol.handle('https', async req => {
     let u; try { u = new URL(req.url); } catch { return pass(req); }
@@ -198,8 +181,7 @@ function ocrBitmap(px, w, h, K) {
     const big = nativeImage.createFromBitmap(px, { width: w, height: h }).resize({ width: w * K, height: h * K, quality: 'best' });
     const tmp = path.join(os.tmpdir(), `hdm-shot-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.png`);
     fs.writeFileSync(tmp, big.toPNG());
-    const script = fs.readFileSync(path.join(__dirname, 'ocr.ps1'), 'utf8');
-    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')],
+    execFile('powershell.exe', PS('ocr.ps1'),
       { env: { ...process.env, HDM_IMG: tmp, HDM_SCALE: '1' }, maxBuffer: 64 << 20, timeout: 60000, windowsHide: true }, (err, stdout) => {
         fs.unlink(tmp, () => {});
         if (err) return reject(err);
@@ -255,15 +237,16 @@ ipcMain.handle('net:img', async (_e, url) => {
 });
 let shotWatch = null;
 function watchShots(win) {
-  const dir = shotDir(); if (!fs.existsSync(dir)) return;
+  const dir = shotDir(); if (!fs.existsSync(dir)) { setTimeout(() => watchShots(win), 5 * 6e4); return; } // Tibia not installed (yet): look again later
   const seen = new Set();
   try {
     shotWatch = fs.watch(dir, (_ev, name) => {
       if (!name || !/\.png$/i.test(name) || seen.has(name)) return;
       seen.add(name);
       if (!/_Hotkey\.png$/i.test(name)) { // level-ups, deaths, boss kills…: tell the app; boss kills get read for the boss's name
-        win.webContents.send('shot:event', shotMeta(name, Date.now()));
-        if (/boss/i.test(name)) setTimeout(async () => { const f = path.join(dir, name); try { win.webContents.send('shot:boss', { ...shotMeta(name, Date.now()), ...(await ocrFile(f)) }); } catch {} }, 900);
+        const meta = shotMeta(name, Date.now());
+        win.webContents.send('shot:event', meta);
+        if (/boss/i.test(meta.type)) /* the type (BossDefeated), not the whole name: a character called "Bossy" would match that */ setTimeout(async () => { const f = path.join(dir, name); try { win.webContents.send('shot:boss', { ...meta, ...(await ocrFile(f)) }); } catch {} }, 900);
         return;
       }
       setTimeout(async () => {
@@ -384,6 +367,8 @@ const vNewer = (a, b) => { a = vNum(a); b = vNum(b); for (let i = 0; i < 3; i++)
 const updSet = o => { upd = { cur: app.getVersion(), ...o }; BrowserWindow.getAllWindows().forEach(w => { try { w.webContents.send('upd:state', updPublic()); } catch {} }); };
 const updPublic = () => ({ state: upd.state, cur: upd.cur, v: upd.v, pct: upd.pct, msg: upd.msg, at: upd.at, auto: app.isPackaged && process.platform === 'win32' });
 const isPortable = () => !!process.env.PORTABLE_EXECUTABLE_FILE;
+// installed "for all users" (Program Files): the installer needs a UAC prompt, so never run it behind the user's back
+const needsAdmin = () => !isPortable() && !process.execPath.toLowerCase().startsWith(String(process.env.LOCALAPPDATA || '\0').toLowerCase());
 async function updCheck() {
   if (!app.isPackaged || process.platform !== 'win32') return updPublic();
   if (['checking', 'downloading', 'ready', 'installing'].includes(upd.state)) return updPublic();
@@ -399,9 +384,10 @@ async function updCheck() {
     const u = new URL(a.browser_download_url);
     if (u.protocol !== 'https:' || u.hostname !== 'github.com' || !u.pathname.startsWith(`/${UPD_REPO}/releases/download/`)) throw new Error('unexpected download address');
     const dir = path.join(app.getPath('userData'), 'update'), file = path.join(dir, want), sha = String(a.digest || '').replace(/^sha256:/, '').toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(sha)) throw new Error(`GitHub gave no SHA-256 for ${want}, not installing it unchecked`);
     fs.mkdirSync(dir, { recursive: true });
     const hashOf = f => new Promise((res, rej) => { const h = crypto.createHash('sha256'); fs.createReadStream(f).on('data', d => h.update(d)).on('end', () => res(h.digest('hex'))).on('error', rej); });
-    const good = async f => fs.existsSync(f) && fs.statSync(f).size === a.size && (!sha || await hashOf(f) === sha);
+    const good = async f => fs.existsSync(f) && fs.statSync(f).size === a.size && await hashOf(f) === sha;
     if (!(await good(file))) {
       updSet({ state: 'downloading', v, pct: 0 });
       const d = await net.fetch(u.href, { headers: { 'User-Agent': UPD_UA } });
@@ -418,12 +404,12 @@ async function updCheck() {
     fs.readdirSync(dir).filter(n => n !== want).forEach(n => { try { fs.unlinkSync(path.join(dir, n)); } catch {} }); // older downloads
     upd.file = file; updSet({ state: 'ready', v }); upd.file = file;
     const w = BrowserWindow.getAllWindows()[0];
-    if (!w || !w.isVisible()) return updInstall(); // nobody looking: just do it
+    if ((!w || !w.isVisible()) && !needsAdmin()) return updInstall(true); // nobody looking: just do it, and come back in the tray
     if (Notification.isSupported()) { const n = new Notification({ title: `The Hunt App ${v} is ready`, body: 'It installs when you quit the app. Click to restart now.', icon: path.join(__dirname, 'build', 'icon.png') }); n.on('click', () => updInstall()); n.show(); }
   } catch (e) { logErr('update', e); updSet({ state: 'error', msg: String(e && e.message || e).slice(0, 200), at: Date.now() }); }
   return updPublic();
 }
-function updLaunch() { // start the installer / swap the portable exe once this process has gone
+function updLaunch(hidden) { // start the installer / swap the portable exe once this process has gone; hidden: restart in the tray
   const file = upd.file; if (!file || !fs.existsSync(file)) return false;
   const q = s => "'" + String(s).replace(/'/g, "''") + "'", wait = `Wait-Process -Id ${process.pid} -Timeout 60 -ErrorAction SilentlyContinue; `;
   let ps;
@@ -431,17 +417,20 @@ function updLaunch() { // start the installer / swap the portable exe once this 
     const old = process.env.PORTABLE_EXECUTABLE_FILE, dest = path.join(path.dirname(old), path.basename(file));
     try { if (dest !== old) fs.copyFileSync(file, dest); } catch (e) { logErr('update', e); return false; } // e.g. a read-only folder
     ps = wait + (dest !== old ? `for ($i = 0; $i -lt 30; $i++) { try { Remove-Item -LiteralPath ${q(old)} -Force -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 700 } }; ` : 'Start-Sleep 2; ') +
-      `Start-Process -FilePath ${q(dest)}`;
-  } else ps = wait + `Start-Process -FilePath ${q(file)} -ArgumentList '/S','--force-run'`; // NSIS: silent, same folder, starts the app afterwards
+      `Start-Process -FilePath ${q(dest)}` + (hidden ? " -ArgumentList '--hidden'" : '');
+  } else ps = wait + (hidden // NSIS: silent, same folder; --force-run starts the app afterwards, but can't pass --hidden, so start it ourselves
+    ? `Start-Process -FilePath ${q(file)} -ArgumentList '/S' -Wait; Start-Process -FilePath ${q(process.execPath)} -ArgumentList '--hidden'`
+    : `Start-Process -FilePath ${q(file)} -ArgumentList '/S','--force-run'`);
   // a helper that outlives this app: Electron kills its own children on quit and a "detached" PowerShell never starts, but one launched via cmd's start does
   try {
-    spawn('cmd.exe', ['/c', 'start', '""', '/min', 'powershell.exe', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    const sc = path.join(path.dirname(file), 'install.ps1'); fs.writeFileSync(sc, '\ufeff' + ps, 'utf8'); // BOM: Windows PowerShell reads it as UTF-8, so accented folder names survive
+    spawn('cmd.exe', ['/c', 'start', '""', '/min', 'powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', sc], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
   } catch (e) { logErr('update', e); return false; }
   return true;
 }
-function updInstall() {
+function updInstall(hidden) {
   if (upd.state !== 'ready') return false;
-  if (!updLaunch()) { updSet({ state: 'error', msg: 'Could not start the update. Download it from GitHub instead.' }); return false; }
+  if (!updLaunch(hidden === true)) { updSet({ state: 'error', msg: 'Could not start the update. Download it from GitHub instead.' }); return false; }
   upd.state = 'installing'; quitting = true; app.quit(); return true;
 }
 app.on('before-quit', () => { if (upd.state === 'ready' && updLaunch()) upd.state = 'installing'; }); // quitting with an update waiting: install it

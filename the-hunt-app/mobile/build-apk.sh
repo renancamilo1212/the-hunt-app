@@ -9,7 +9,7 @@ export HDM_VERSION_CODE=$(git rev-list --count HEAD) HDM_VERSION=$(node -p "requ
 node sync.js
 npx cap sync android
 # icons are committed; regenerate with: powershell -File icons.ps1
-(cd android && if [ -n "$CI" ]; then sh gradlew assembleDebug --no-daemon -q; else ./gradlew.bat assembleDebug --no-daemon -q; fi)
+(cd android && if [ -n "$CI" ]; then sh gradlew assembleRelease --no-daemon -q; else ./gradlew.bat assembleRelease --no-daemon -q; fi)
 V=$(node -p "require('../package.json').version")
-mkdir -p ../dist && cp android/app/build/outputs/apk/debug/app-debug.apk "../dist/TheHuntApp-$V.apk"
+mkdir -p ../dist && cp android/app/build/outputs/apk/release/app-release.apk "../dist/TheHuntApp-$V.apk"
 echo "APK: dist/TheHuntApp-$V.apk"

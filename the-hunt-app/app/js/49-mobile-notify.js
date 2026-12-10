@@ -34,8 +34,16 @@ function mobBack() { // foreground again (or a cold start): Android already show
   if (b1) saveBosses(); if (r1) saveRems();
   store.set('mobHid', 0); mobCancelAhead();
 }
+/* Android 14+ turns "Alarms & reminders" off for new installs: without it boss timers can pop minutes late. Ask once. */
+async function mobExact() {
+  if (!mobLN.checkExactNotificationSetting || store.get('mobExactAsked')) return;
+  const s = await mobLN.checkExactNotificationSetting().catch(() => null);
+  if (!s || s.exact_alarm === 'granted') return;
+  store.set('mobExactAsked', 1);
+  if (confirm('Boss timers and reminders can show up a few minutes late unless "Alarms & reminders" is allowed for The Hunt App. Open that setting now?')) mobLN.changeExactNotificationSetting().catch(() => {});
+}
 if (mobLN) {
-  mobLN.requestPermissions().catch(() => {});
+  mobLN.requestPermissions().then(() => mobExact()).catch(() => {});
   mobLN.createChannel({ id: 'alerts', name: 'Alerts', description: 'Boss timers, reminders, price and friend alerts', importance: 4, visibility: 1 }).catch(() => {});
   mobLN.addListener('localNotificationActionPerformed', a => { const t = a && a.notification && a.notification.extra && a.notification.extra.tool; if (t) show(t); });
   mobBack();

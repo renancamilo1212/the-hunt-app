@@ -1,4 +1,5 @@
-// Loads the renderer scripts (app/js/*.js, not the shell) into a sandbox with a do-nothing DOM, so pure functions can be tested in Node.
+// Loads every renderer script (app/js/*.js, shell included) into a sandbox with a do-nothing DOM, so a syntax error, a clashing
+// declaration or a crash at load fails the tests (and so the release), and pure functions can be tested in Node.
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const dir = path.join(__dirname, '..', 'app', 'js');
 const any = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : k === 'then' ? undefined : any(), apply: () => any(), construct: () => any(), set: () => true });
@@ -7,11 +8,11 @@ module.exports = function load() {
   const ctx = {
     console, setTimeout: () => 0, setInterval: () => 0, clearTimeout() {}, clearInterval() {}, fetch: () => new Promise(() => {}),
     localStorage: { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } },
-    document: any(), navigator: any(), Image: function () {}, addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }),
+    document: any(), navigator: any(), Image: function () {}, MutationObserver: function () { return any(); }, Element: class { get innerHTML() { return ''; } set innerHTML(v) {} }, history: any(), location: any(), addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }),
   };
   ctx.window = ctx; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(dir, '..', 'data.js'), 'utf8'), ctx);
-  const files = fs.readdirSync(dir).filter(f => f.endsWith('.js') && !/shell|render|suggest|mobile-notify|updates/.test(f)).sort();
+  const files = fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort();
   // one script, so the test can reach let/const declarations
   const code = files.map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n') +
     '\n;({ parseLog, settle, shotNum, shotRows, shotParse, shotStats, num, expAt, SAMPLE, crParse, gearParse, prepMix, prepAdvice, parseKills, bestiNeed, gearScore, setGear: g => { gear = g; }, gearSuggest })';
