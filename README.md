@@ -91,7 +91,7 @@ npm install
 npm test
 npm start        # run it
 npm run dist     # build the Windows exe into dist/
-npm run loot     # refresh the creature and drop data from TibiaWiki
+npm run loot     # refresh the creature and drop data from TibiaWiki (GitHub also does this on the 1st of every month)
 ```
 
 To build the Android APK you need JDK 21 and the Android SDK. Then run `sh build-apk.sh` from `the-hunt-app/mobile`. It writes `dist/TheHuntApp-<version>.apk`.

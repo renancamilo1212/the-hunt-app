@@ -5,7 +5,7 @@ name: Build
 on:
   push:
     branches: [main]
-    paths: ['the-hunt-app/**', '.github/workflows/**']
+    paths: ['the-hunt-app/**', '!the-hunt-app/tools/**', '!the-hunt-app/tests/**']   # only what ends up in the app
   workflow_dispatch:
 concurrency: { group: build, cancel-in-progress: true }
 permissions: { contents: write }

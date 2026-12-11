@@ -1,0 +1,37 @@
+# Once a month: refresh the creature and drop data from TibiaWiki. If anything changed and the tests pass, bump the
+# version, commit, and start the normal Build, which releases it. If anything looks wrong it fails (GitHub emails the owner).
+name: Monthly drop data
+on:
+  schedule: [{ cron: '17 5 1 * *' }]   # the 1st, 05:17 UTC
+  workflow_dispatch:
+    inputs:
+      dry_run: { description: 'Only check what would change, release nothing', type: boolean, default: true }
+concurrency: { group: loot }
+permissions: { contents: write, actions: write }
+defaults:
+  run: { working-directory: the-hunt-app, shell: bash }
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: node tools/build-loot.js | tee "$RUNNER_TEMP/loot.txt"
+      - run: npm test
+      - name: Bump, commit and start the release build
+        if: github.event_name == 'schedule' || !inputs.dry_run
+        run: |
+          if git diff --quiet -- app/loot-data.js; then echo "Nothing new this month."; exit 0; fi
+          npm version patch --no-git-tag-version >/dev/null
+          V=$(node -p "require('./package.json').version")
+          (cd mobile && npm version "$V" --no-git-tag-version --allow-same-version >/dev/null)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/loot-data.js package.json package-lock.json mobile/package.json mobile/package-lock.json
+          git commit -m "$V: monthly drop data refresh from TibiaWiki" -m "$(cat "$RUNNER_TEMP/loot.txt")"
+          git push origin HEAD:main
+          gh workflow run build.yml --ref main   # a push made with the built-in token doesn't start other workflows by itself
