@@ -352,6 +352,22 @@ function taskbarPin() {
       if (t !== exe && (t.toLowerCase().startsWith(app.getPath('temp').toLowerCase()) || /Portable/i.test(t))) shell.writeShortcutLink(pin, 'replace', { target: exe, args: '', appUserModelId: 'com.huntdosmininu.app', icon: exe, iconIndex: 0, description: 'The Hunt App: Tibia toolkit' }); }
   } catch (e) { logErr('taskbar pin', e); }
 }
+/* the portable unpacks itself to a random Temp folder and deletes it on a normal quit; a kill or crash leaves ~350 MB behind each time, so clear old copies of this app */
+function tempSweep(dir = app.getPath('temp'), self = path.dirname(process.execPath), minAge = 10 * 60e3) {
+  const ofs = require('original-fs'), ours = d => {
+    if (['The Hunt App.exe', 'Hunt dos Mininu.exe'].some(n => fs.existsSync(path.join(d, n)))) return true;
+    try { return JSON.parse(fs.readFileSync(path.join(d, 'resources', 'app.asar', 'package.json'), 'utf8')).name === 'hunt-dos-mininu'; } catch { return false; } // a half-finished unpack with no exe yet
+  };
+  let n = 0;
+  try {
+    for (const e of ofs.readdirSync(dir, { withFileTypes: true })) {
+      if (!e.isDirectory() || !/^[0-9A-Za-z]{27}$/.test(e.name)) continue;
+      const d = path.join(dir, e.name); if (d.toLowerCase() === self.toLowerCase()) continue;
+      try { if (Date.now() - ofs.statSync(d).mtimeMs < minAge || !ours(d)) continue; ofs.rmSync(d, { recursive: true, force: true }); n++; } catch (err) { logErr('temp sweep', err); }
+    }
+  } catch (err) { logErr('temp sweep', err); }
+  return n;
+}
 /* Windows 10/11 also read a notification's sender name and header icon from this per-user registration of the app ID */
 function toastIdentity() {
   if (process.platform !== 'win32' || !app.isPackaged) return;
@@ -453,6 +469,6 @@ ipcMain.handle('upd:page', () => shell.openExternal(`https://github.com/${UPD_RE
 function updStart() { if (!app.isPackaged || process.platform !== 'win32') return; setTimeout(updCheck, 20e3); updTimer = setInterval(updCheck, 6 * 36e5); }
 
 if (!app.requestSingleInstanceLock()) app.quit();
-else app.whenReady().then(() => { portableShortcut(); taskbarPin(); toastIdentity(); autoStartFollow(); createWindow(); updStart(); });
+else app.whenReady().then(() => { portableShortcut(); taskbarPin(); toastIdentity(); autoStartFollow(); createWindow(); updStart(); if (isPortable()) setTimeout(() => tempSweep(), 30e3); });
 app.on('before-quit', () => { quitting = true; });
 app.on('window-all-closed', () => app.quit());
