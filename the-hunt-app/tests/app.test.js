@@ -186,3 +186,20 @@ test('prices: the newest screenshot of an item counts, per world', () => {
   assert.ok(!A.sgWants({ src: 'you', t: d(3) }, now)); assert.ok(A.sgWants({ src: 'you', t: d(20) }, now)); assert.ok(A.sgWants({ src: 'market', t: d(90) }, now)); assert.ok(A.sgWants({ src: 'worlds', t: 0 }, now));
   A.setMine({}, {});
 });
+
+/* ---------- Bosstiary ---------- */
+const plain = x => JSON.parse(JSON.stringify(x)); // objects from the sandbox
+test('bosstiary: kill stages and boss points per class', () => {
+  assert.deepEqual(plain(A.bosstInfo('Bane', 24)), { need: [25, 100, 300], st: 0, pts: 0, next: 25 });
+  assert.deepEqual(plain(A.bosstInfo('Bane', 300)), { need: [25, 100, 300], st: 3, pts: 50, next: 0 });
+  assert.equal(A.bosstInfo('Archfoe', 20).pts, 40); assert.equal(A.bosstInfo('Nemesis', 1).pts, 10); assert.equal(A.bosstInfo('', 5), null);
+});
+test('bosstiary: shipped data has the bosses, their class and cooldown', () => {
+  const L = A.lootFind('', { set: 'bosst' }).names.map(x => x.c); assert.ok(L.length > 300, L.length + ' bosses');
+  const n = k => L.filter(c => c.bcls === k).length; assert.ok(n('Bane') > 70 && n('Archfoe') > 100 && n('Nemesis') > 90);
+  assert.equal(A.lootGet('chagorz').bcls, 'Archfoe'); assert.equal(A.lootGet('chagorz').cd, 20); assert.equal(A.lootGet('demon').bcls, '');
+});
+test('creature page: "500+" and "3200~4000+" style damage counts', () => {
+  const c = A.crParse('{{Infobox Creature\n| name = X\n| isboss = yes\n| abilities = {{Ability List\n |{{Ability|Ring|3200~4000+|energy\n  |scene=x}}\n |{{Ability|Ball|500+|death}}\n |{{Ability|Wave|1,200-2,500?|element=fire}}\n |{{Ability|Burn|up to 70 turns|element=ice}}\n}}\n| energyDmgMod = 65%\n}}', 'X');
+  assert.deepEqual(plain(c.dmg), { energy: 4000, death: 500, fire: 2500 }); assert.equal(c.weak.energy, 65);
+});

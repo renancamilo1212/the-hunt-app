@@ -22,7 +22,7 @@ function palette() {
     ...bossNames().map(n => ({ k: 'Boss', t: n, go: () => { show('boss'); const i = $('bsB'); if (i) { i.value = n; i.dispatchEvent(new Event('input')); $('bsHits').innerHTML = ''; } } })),
     ...(prepNames ? prepNames.sp.map(n => ({ k: 'Spot', t: n, s: 'hunt prep', go: () => prepSpot(n) })) : []),
     ...(prepNames ? prepNames.cr.map(n => ({ k: 'Creature', t: n, s: 'hunt prep', go: () => prepCreature(n) })) : []),
-    ...lootAll.map(c => ({ k: 'Drops', t: c.name, s: 'loot and chances', go: () => lootOpen(c.name) })),
+    ...lootAll.map(c => ({ k: 'Drops', t: c.name, s: 'loot and chances', go: () => c.bcls ? bossOpen(c.name) : lootOpen(c.name) })),
     ...(mkItems || []).map(it => ({ k: 'Item', t: mkCap(it.name), go: () => { show('market'); const q = $('mkQ'); if (q) { q.value = it.name; q.dispatchEvent(new Event('input')); q.focus(); } } })),
   ];
   const score = (q, t) => { // prefix > word start > substring > fuzzy subsequence

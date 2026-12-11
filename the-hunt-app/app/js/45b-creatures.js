@@ -1,7 +1,7 @@
 /* ---------- Creature library (top of the Bestiary page): every creature, its loot and measured drop chances ----------
    Data: app/loot-data.js, made by tools/build-loot.js from TibiaWiki. Chance = kills that dropped it / kills players counted. */
 const LOOT_R = ['', 'always', 'common', 'uncommon', 'semi-rare', 'rare', 'very rare'];
-const lootAll = (window.LOOT ? window.LOOT.c : []).map(([name, hp, exp, cls, diff, occ, boss, kills, ver, rc, d]) => ({ name, k: name.toLowerCase(), hp, exp, cls, diff, occ, boss: !!boss, kills, ver, rc: !!rc,
+const lootAll = (window.LOOT ? window.LOOT.c : []).map(([name, hp, exp, cls, diff, occ, boss, kills, ver, rc, d, bx]) => ({ name, bcls: bx ? bx[0] : '', cd: bx ? bx[1] : 0, k: name.toLowerCase(), hp, exp, cls, diff, occ, boss: !!boss, kills, ver, rc: !!rc,
   drops: d.map(([i, a, r, p]) => ({ item: window.LOOT.items[i], a, r: LOOT_R[r] || '', p: p < 0 ? null : p })) }));
 const lootGet = n => lootAll.find(c => c.k === String(n || '').toLowerCase().trim()) || null;
 const lootPct = p => p >= 99.95 ? '100%' : p >= 10 ? p.toFixed(1) + '%' : p >= 1 ? p.toFixed(2) + '%' : p >= .1 ? p.toFixed(2) + '%' : p > 0 ? p.toFixed(3) + '%' : '0%';
@@ -10,7 +10,7 @@ const lootKills = (p, sure) => p >= 100 ? 1 : p > 0 ? Math.ceil(Math.log(1 - sur
 /* creatures by name, then creatures dropping a matching item (best chance first) → [{ c, d }] */
 function lootFind(q, f = {}) {
   q = String(q || '').toLowerCase().trim();
-  const L = lootAll.filter(c => (f.set === 'all' || (f.set === 'boss' ? c.boss : !!c.diff)) && (!f.cls || c.cls === f.cls) && (!f.diff || c.diff === f.diff));
+  const L = lootAll.filter(c => (f.set === 'all' || (f.set === 'boss' ? c.boss : f.set === 'bosst' ? !!c.bcls : !!c.diff)) && (!f.bcls || c.bcls === f.bcls) && (!f.cls || c.cls === f.cls) && (!f.diff || c.diff === f.diff));
   if (!q) return { names: L.map(c => ({ c })), items: [] };
   const rank = c => c.k === q ? 0 : c.k.startsWith(q) ? 1 : c.k.includes(' ' + q) ? 2 : 3;
   const names = L.filter(c => c.k.includes(q)).sort((a, b) => rank(a) - rank(b) || a.k.localeCompare(b.k)).map(c => ({ c }));
@@ -44,14 +44,19 @@ function lootDraw() {
   bossFix($('loCard'));
   wikiNeed([...nm, ...it].map(x => x.c.name).concat(c ? [c.name, ...c.drops.map(d => d.item)] : []), lootDraw);
 }
-function lootHtml(c, q) {
-  const nd = bestiNeed(c), t = bestiTotals()[c.k], few = c.kills > 0 && c.kills < 300, old = parseInt(c.ver, 10) < 12, hi = String(q || '').toLowerCase().trim();
+/* the drop table, shared with the Bosstiary */
+function lootDrops(c, q) {
+  const few = c.kills > 0 && c.kills < 300, old = parseInt(c.ver, 10) < 12, hi = String(q || '').toLowerCase().trim();
   const rows = c.drops.map(d => { const k50 = d.p > 0 ? lootKills(d.p, .5) : 0, k90 = d.p > 0 ? lootKills(d.p, .9) : 0;
     return `<tr${hi.length > 2 && d.item.toLowerCase().includes(hi) ? ' class="best"' : ''}><td style="width:36px">${wikiSpr(d.item, '', 32)}</td><td><button class="lolink" data-item="${esc(d.item)}" title="Who else drops it">${esc(d.item)}</button>${d.a ? ` <small class="note">${esc(d.a)}</small>` : ''}</td><td class="n">${d.p > 0 ? `<b>${few ? '~' : ''}${lootPct(d.p)}</b>` : `<small class="note">${d.r ? esc(d.r) : c.kills ? `none in ${gp(c.kills)}` : 'unknown'}</small>`}</td><td class="n">${k50 ? gp(k50) : '–'}</td><td class="n">${k90 ? gp(k90) : '–'}</td></tr>`; }).join('');
+  return `${c.drops.length ? `<table><thead><tr><th></th><th>Drop</th><th class="n">Chance</th><th class="n" title="Kills until you have a 50% chance of at least one">50% by</th><th class="n" title="Kills until you have a 90% chance of at least one">90% by</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="note">${c.kills ? `Measured over ${gp(c.kills)} ${c.rc ? 'reward chests' : 'kills'} logged by players on TibiaWiki (game version ${esc(c.ver)}${old ? ', so it may be out of date' : ''}).${few ? ' <b class="neg">Small sample: rare drops are a rough guess.</b>' : ''}` : 'Nobody has logged kill counts for this one, so there are only TibiaWiki\'s rarity words.'} "50% by" = kills until you\'re as likely as not to have seen one. CipSoft doesn\'t publish the real chances.</p>` : '<p class="note">TibiaWiki lists no loot for this one.</p>'}`;
+}
+function lootHtml(c, q) {
+  const nd = bestiNeed(c), t = bestiTotals()[c.k];
   const facts = [c.cls, c.diff, c.occ, c.boss ? 'Boss' : ''].filter(Boolean).map(esc).join(' · ');
   return `<div class="lohead">${wikiSpr(c.name, '', 64)}<div><h2>${esc(c.name)}</h2><p class="note">${[facts, c.hp && gp(c.hp) + ' hp', c.exp && gp(c.exp) + ' exp'].filter(Boolean).join(' · ')}</p>${nd ? `<p class="note">Bestiary: ${nd.slice(0, 3).map(gp).join(' / ')} kills, ${nd[3]} charm points${t && t.kills ? ` · you have <b class="gold">${gp(t.kills)}</b>` : ''}</p>` : ''}</div><button class="btn sm" data-prep="${esc(c.name)}">Prep</button></div>
-    ${c.drops.length ? `<table><thead><tr><th></th><th>Drop</th><th class="n">Chance</th><th class="n" title="Kills until you have a 50% chance of at least one">50% by</th><th class="n" title="Kills until you have a 90% chance of at least one">90% by</th></tr></thead><tbody>${rows}</tbody></table>
-    <p class="note">${c.kills ? `Measured over ${gp(c.kills)} ${c.rc ? 'reward chests' : 'kills'} logged by players on TibiaWiki (game version ${esc(c.ver)}${old ? ', so it may be out of date' : ''}).${few ? ' <b class="neg">Small sample: rare drops are a rough guess.</b>' : ''}` : 'Nobody has logged kill counts for this one, so there are only TibiaWiki\'s rarity words.'} "50% by" = kills until you\'re as likely as not to have seen one. CipSoft doesn\'t publish the real chances.</p>` : '<p class="note">TibiaWiki lists no loot for this one.</p>'}`;
+    ${lootDrops(c, q)}`;
 }
 function lootInit() {
   const uniq = k => [...new Set(lootAll.map(c => c[k]).filter(Boolean))];

@@ -1,6 +1,6 @@
 /* ---------- Bestiary tracker: kills from your Hunting Session analysers (the client is never read) ---------- */
 let besti = store.get('besti', { s: {}, base: {} }); // s: session start time → { raw name: kills }; base: creature → { n: in-game count, t: when you set it }
-const bestiSave = () => { store.set('besti', besti); rerun('bestiary'); rerun('prep'); };
+const bestiSave = () => { store.set('besti', besti); rerun('bestiary'); rerun('bosstiary'); rerun('prep'); };
 function bestiAdd(t, kills) { // same session copied twice = replaced, not doubled
   if (!t || !kills || !Object.keys(kills).length) return;
   besti.s[t] = kills; bestiSave();
@@ -32,7 +32,7 @@ ${LOOT_HTML}
   <div class="row" style="margin-top:10px"><button class="btn pri" id="beSet">Save</button></div><p class="note" id="beMsg"></p></div></div>
 <div class="card" id="beOut"></div></div>`, () => {
   lootDraw();
-  const tot = Object.values(bestiTotals()).filter(o => o.kills > 0 || besti.base[crKey(o.name)]);
+  const tot = Object.values(bestiTotals()).filter(o => (o.kills > 0 || besti.base[crKey(o.name)]) && !(lootGet(o.name) || {}).bcls); // bosses are on the Bosstiary page
   const need = tot.filter(o => !o.c && !(crData[crKey(o.name)] || {}).miss).map(o => o.name);
   if (need.length && !bestiRun.busy) { bestiRun.busy = 1; crLoad(need).catch(() => {}).finally(() => { bestiRun.busy = 0; rerun('bestiary'); }); }
   if (prepNames && $('beL').childElementCount === 0) $('beL').innerHTML = prepNames.cr.map(n => `<option value="${esc(n)}">`).join('');

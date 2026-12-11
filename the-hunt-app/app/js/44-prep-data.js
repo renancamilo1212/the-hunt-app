@@ -27,7 +27,7 @@ function crParse(src, title) {
   if (!Object.keys(dmg).length) { // no Max Damage line: the biggest hit of each element from the ability list
     const add = (e, v) => { if (EL.includes(e) && v > 0) dmg[e] = Math.max(dmg[e] || 0, v); };
     String(src).replace(/\{\{Melee\|(?:[^|}]*?-)?(\d+)/gi, (m, b) => add('physical', +b));
-    String(src).replace(/\{\{Ability\|[^|}]*\|(?:[^|}]*?-)?(\d+)\|(?:element=)?([a-z ]+)/gi, (m, b, e) => add(e.trim().toLowerCase().replace(/ (field|bomb|wave)$/, '').replace('mana drain', 'manadrain').replace('life drain', 'lifedrain'), +b));
+    String(src).replace(/\{\{Ability\|[^|}]*\|(?:[^|}]*?[-–~])?\s*(\d[\d,]*)\s*[+~?]*\s*\|(?:element=)?([a-z ]+)/gi, (m, b, e) => add(e.trim().toLowerCase().replace(/ (field|bomb|wave)$/, '').replace('mana drain', 'manadrain').replace('life drain', 'lifedrain'), +b.replace(/,/g, '')));
   }
   const weak = {}; [['physical', 'physicalDmgMod'], ['fire', 'fireDmgMod'], ['earth', 'earthDmgMod'], ['energy', 'energyDmgMod'], ['ice', 'iceDmgMod'], ['holy', 'holyDmgMod'], ['death', 'deathDmgMod']].forEach(([e, k]) => { const m = String(src).match(new RegExp('^[ \\t]*\\|[ \\t]*' + k + '[ \\t]*=[ \\t]*([^\\n]*)$', 'mi')), v = m ? n(m[1]) : NaN; if (isFinite(v)) weak[e] = v; });
   return { name: wikiClean(f.name) || title, plural: wikiClean(f.plural), act: wikiClean(f.actualname), hp: n(f.hp) || 0, exp: n(f.exp) || 0, boss: /^yes/i.test(f.isboss || ''), diff: wikiClean(f.bestiarylevel), occ: wikiClean(f.occurrence), cls: wikiClean(f.bestiaryclass), dmg, weak, max: n((String(f.maxdmg).match(/total=(\d+)/) || [])[1]) || 0 };
@@ -36,9 +36,9 @@ let crData = store.get('crData', {});
 const crKey = n => String(n || '').toLowerCase().trim();
 const crGet = n => { const c = crData[crKey(n)]; return c && !c.miss ? c : null; };
 async function crLoad(names, force) {
-  const need = [...new Set(names.map(crKey).filter(Boolean))].filter(k => force || !crData[k] || Date.now() - crData[k].t > 30 * 864e5);
+  const need = [...new Set(names.map(crKey).filter(Boolean))].filter(k => force || !crData[k] || Date.now() - crData[k].t > 30 * 864e5 || ((crData[k].boss || crData[k].miss) && crData[k].v !== 2)); // v2: bosses read better since 1.13.0
   for (let i = 0; i < need.length; i += 40) {
-    const part = need.slice(i, i + 40), titles = part.map(k => mkCap(k));
+    const part = need.slice(i, i + 40), titles = part.map(k => (lootGet(k) || {}).name || mkCap(k)); // the wiki is fussy about capitals: The Scourge of Oblivion
     const j = await getJ(`${WAPI}&prop=revisions&rvprop=content&rvslots=main&redirects=1&titles=${encodeURIComponent(titles.join('|'))}`);
     const q = j.query || {}, back = {}; // page title → the names asked for (redirects, normalised casing)
     titles.forEach((t, k) => back[t] = [part[k]]);
@@ -46,10 +46,10 @@ async function crLoad(names, force) {
     (q.redirects || []).forEach(r => { back[r.to] = [...(back[r.to] || []), ...(back[r.from] || [])]; });
     (q.pages || []).forEach(p => {
       const asked = [...new Set([...(back[p.title] || []), crKey(p.title)])], src = p.revisions && p.revisions[0].slots.main.content;
-      const c = src && /\{\{Infobox Creature/i.test(src) ? { t: Date.now(), ...crParse(src, p.title) } : { t: Date.now(), miss: true };
+      const c = src && /\{\{Infobox Creature/i.test(src) ? { t: Date.now(), v: 2, ...crParse(src, p.title) } : { t: Date.now(), v: 2, miss: true };
       asked.forEach(k => crData[k] = c); if (!c.miss) { crData[crKey(c.name)] = c; if (c.plural) crData[crKey(c.plural)] = c; if (c.act) crData[crKey(c.act)] = c; }
     });
-    part.forEach(k => { if (!crData[k]) crData[k] = { t: Date.now(), miss: true }; });
+    part.forEach(k => { if (!crData[k]) crData[k] = { t: Date.now(), v: 2, miss: true }; });
   }
   if (need.length) { const ks = Object.keys(crData); if (ks.length > 3000) ks.slice(0, ks.length - 3000).forEach(k => delete crData[k]); store.set('crData', crData); }
   return names.map(crGet);
