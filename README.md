@@ -36,7 +36,7 @@ Always the latest version:
 - **Reminders**
 - **Hunt history:** profit and exp per hour, per spot.
 - **Level history**
-- **Bestiary**
+- **Bestiary:** kill progress from your hunts, plus every creature's loot with measured drop chances. Search an item to see who drops it.
 
 **Planners**
 - Charm planner
@@ -91,6 +91,7 @@ npm install
 npm test
 npm start        # run it
 npm run dist     # build the Windows exe into dist/
+npm run loot     # refresh the creature and drop data from TibiaWiki
 ```
 
 To build the Android APK you need JDK 21 and the Android SDK. Then run `sh build-apk.sh` from `the-hunt-app/mobile`. It writes `dist/TheHuntApp-<version>.apk`.

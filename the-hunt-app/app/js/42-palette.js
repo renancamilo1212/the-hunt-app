@@ -22,6 +22,7 @@ function palette() {
     ...bossNames().map(n => ({ k: 'Boss', t: n, go: () => { show('boss'); const i = $('bsB'); if (i) { i.value = n; i.dispatchEvent(new Event('input')); $('bsHits').innerHTML = ''; } } })),
     ...(prepNames ? prepNames.sp.map(n => ({ k: 'Spot', t: n, s: 'hunt prep', go: () => prepSpot(n) })) : []),
     ...(prepNames ? prepNames.cr.map(n => ({ k: 'Creature', t: n, s: 'hunt prep', go: () => prepCreature(n) })) : []),
+    ...lootAll.map(c => ({ k: 'Drops', t: c.name, s: 'loot and chances', go: () => lootOpen(c.name) })),
     ...(mkItems || []).map(it => ({ k: 'Item', t: mkCap(it.name), go: () => { show('market'); const q = $('mkQ'); if (q) { q.value = it.name; q.dispatchEvent(new Event('input')); q.focus(); } } })),
   ];
   const score = (q, t) => { // prefix > word start > substring > fuzzy subsequence
@@ -29,7 +30,7 @@ function palette() {
     if (l.startsWith(q)) return 100 - l.length * .01; if (l.includes(' ' + q)) return 80 - l.length * .01; if (l.includes(q)) return 60 - l.length * .01;
     let i = 0; for (const ch of l) if (ch === q[i]) i++; return i === q.length ? 30 - l.length * .01 : 0;
   };
-  const KW = { Tool: 5, Action: 4, Character: 3, Spot: 2.5, Boss: 2, Creature: 1.5, Item: 1 };
+  const KW = { Tool: 5, Action: 4, Character: 3, Spot: 2.5, Boss: 2, Creature: 1.5, Drops: 1.2, Item: 1 };
   let hits = [], sel = 0;
   const draw = () => {
     const q = $('palQ').value.trim().toLowerCase();

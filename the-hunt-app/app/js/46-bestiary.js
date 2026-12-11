@@ -23,12 +23,15 @@ function bestiCell(c) {
 }
 const bestiStage = (k, need) => k >= need[2] ? 3 : k >= need[1] ? 2 : k >= need[0] ? 1 : 0;
 tool('bestiary', 'Trackers', 'Bestiary', `
+${LOOT_HTML}
+<h2 class="losec">Your kills</h2>
 <p class="lead">Kills counted from the Hunting Session analysers you copy in Tibia (Killed Monsters). Set your in-game count once per creature so it starts from where you really are; new hunts add on top.</p>
 <div class="cols"><div><div class="card" id="beTop"></div>
   <div class="card"><h2>Set an in-game count</h2><div class="g2"><div><label for="beN">Creature</label><input id="beN" list="beL" autocomplete="off"><datalist id="beL"></datalist></div>
   <div><label for="beK">Kills in your Bestiary now</label><input id="beK" type="number" min="0"></div></div>
   <div class="row" style="margin-top:10px"><button class="btn pri" id="beSet">Save</button></div><p class="note" id="beMsg"></p></div></div>
 <div class="card" id="beOut"></div></div>`, () => {
+  lootDraw();
   const tot = Object.values(bestiTotals()).filter(o => o.kills > 0 || besti.base[crKey(o.name)]);
   const need = tot.filter(o => !o.c && !(crData[crKey(o.name)] || {}).miss).map(o => o.name);
   if (need.length && !bestiRun.busy) { bestiRun.busy = 1; crLoad(need).catch(() => {}).finally(() => { bestiRun.busy = 0; rerun('bestiary'); }); }
@@ -48,6 +51,7 @@ tool('bestiary', 'Trackers', 'Bestiary', `
   bossFix($('beOut')); wikiNeed(rows.map(r => r.name), () => rerun('bestiary'));
   $('beOut').querySelectorAll('[data-prep]').forEach(b => b.onclick = () => prepCreature(b.dataset.prep));
 }, () => {
+  lootInit();
   $('beSet').onclick = async () => {
     const n = $('beN').value.trim(), k = Math.max(0, +$('beK').value || 0); if (!n) return $('beN').focus();
     $('beMsg').textContent = 'Checking ' + n + ' on TibiaWiki…';

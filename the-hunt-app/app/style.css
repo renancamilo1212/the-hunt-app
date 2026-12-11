@@ -410,3 +410,16 @@ body.mobile .top{padding-top:max(10px,env(safe-area-inset-top))}
 /* update banner */
 .updbar{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:min(520px,calc(100vw - 32px));padding:10px 14px;background:var(--panel,#2b2b2b);border:1px solid var(--gold,#c9a54a);border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .updbar span{flex:1;min-width:180px}
+/* creature library (Bestiary) */
+.lofil{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:0 12px;margin-bottom:14px}
+.cols.lo{grid-template-columns:minmax(0,4fr) minmax(0,7fr)}
+#loList{max-height:560px;overflow-y:auto;padding-right:4px}#loList h4{margin:4px 0 6px}#loMore{margin-top:8px}
+.lorow{display:flex;align-items:center;gap:8px;width:100%;padding:3px 6px;background:none;border:1px solid transparent;color:var(--ink);text-align:left;cursor:pointer;font:inherit;font-size:13px}
+.lorow span:not(.spr){flex:1;min-width:0}.lorow b,.lorow small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lorow small{color:var(--mute);font-size:11px}.lorow em{font-style:normal;font-size:12px;white-space:nowrap}
+.lorow:hover{background:#ffffff0d}.lorow[aria-pressed=true]{background:#00000040;border-color:var(--gold)}
+.lorow .spr,#loOut td .spr{width:32px;height:32px;object-fit:contain;flex:none}
+.lohead{display:flex;gap:12px;align-items:center;margin-bottom:10px}.lohead>div{flex:1;min-width:0}.lohead h2,.lohead p{margin:0 0 2px}.lohead .spr{object-fit:contain;flex:none}
+.lolink{background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}.lolink:hover{color:var(--gold);text-decoration:underline}
+.losec{margin:22px 0 6px}
+@media(max-width:900px){.lofil{grid-template-columns:1fr 1fr}.cols.lo{grid-template-columns:minmax(0,1fr)}#loList{max-height:300px}}
+@media(max-width:760px){#loOut th:nth-child(4),#loOut td:nth-child(4){display:none}}

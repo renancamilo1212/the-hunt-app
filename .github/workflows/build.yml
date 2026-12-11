@@ -60,5 +60,6 @@ jobs:
           # a release for this version made from another commit: installed apps already have v$V and would never get this build
           T=$(gh release view "v$V" --json targetCommitish -q .targetCommitish 2>/dev/null || true)
           if [ -n "$T" ] && [ "$T" != "$GITHUB_SHA" ]; then echo "::error::v$V was already released from $T. Bump the version in the-hunt-app/package.json (and mobile/package.json)."; exit 1; fi
-          if [ -n "$T" ]; then gh release upload "v$V" rel/* --clobber
+          # GitHub can fail halfway through creating a release and leave a draft: finish that one
+          if [ -n "$T" ]; then gh release upload "v$V" rel/* --clobber && gh release edit "v$V" --draft=false --latest
           else gh release create "v$V" rel/* --title "The Hunt App $V" --notes "$(git log -1 --format=%B | grep -v Co-Authored-By)" --target "$GITHUB_SHA"; fi

@@ -12,9 +12,10 @@ module.exports = function load() {
   };
   ctx.window = ctx; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(dir, '..', 'data.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(dir, '..', 'loot-data.js'), 'utf8'), ctx);
   const files = fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort();
   // one script, so the test can reach let/const declarations
   const code = files.map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n') +
-    '\n;({ parseLog, settle, shotNum, shotRows, shotParse, shotStats, num, expAt, SAMPLE, crParse, gearParse, prepMix, prepAdvice, parseKills, bestiNeed, gearScore, setGear: g => { gear = g; }, gearSuggest })';
+    '\n;({ parseLog, settle, shotNum, shotRows, shotParse, shotStats, num, expAt, SAMPLE, crParse, gearParse, prepMix, prepAdvice, parseKills, bestiNeed, gearScore, setGear: g => { gear = g; }, gearSuggest, lootAll, lootGet, lootFind, lootKills, lootPct })';
   return vm.runInContext(code, ctx, { filename: 'app-js-bundle.js' });
 }

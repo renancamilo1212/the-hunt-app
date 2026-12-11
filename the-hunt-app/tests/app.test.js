@@ -139,3 +139,30 @@ Looted Items:
   assert.deepEqual({ ...A.parseKills(t) }, { 'dragon lord': 1204, dragon: 37, 'demon skeleton': 1 });
   assert.equal(Object.keys(A.parseKills(A.SAMPLE)).length, 0, 'party analyser has no kills');
 });
+
+/* ---------- creature drops ---------- */
+const B = require('../tools/build-loot.js');
+test('drops: loot table and statistics merge into chances', () => {
+  const table = B.lootTable('{{Loot Table\n |{{Loot Item|1-200|Gold Coin|common}}\n |{{Loot Item|Magic Plate Armor|very rare}}\n |{{Loot Item|0-1|New Thing|rare}}\n}}');
+  assert.deepEqual(table[0], { n: 'Gold Coin', a: '1-200', r: 'common' });
+  const st = B.lootStats('{{Loot2\n|version=8.6\n|kills=90000\n|name=X\n|Gold Coin, times:1\n}}\n{{Loot2\n|version=14.12.5229e4\n|kills=1000\n|name=X\n|Empty, times:5\n|Gold Coin, times:950, amount:1-100, total:9\n|Magic Plate Armor, times:2, amount:1, total:2\n|Old Thing, times:50, amount:1, total:50\n}}', 'X');
+  assert.equal(st.kills, 1000, 'the newer version wins over the bigger old sample');
+  const d = B.drops(table, st);
+  assert.deepEqual(d.map(x => [x.n, x.p]), [['Gold Coin', 95], ['Magic Plate Armor', .2], ['New Thing', null]], 'removed items go, uncounted ones get no invented number');
+});
+test('drops: a tiny new sample does not beat a big one', () => {
+  const st = B.lootStats('{{Loot2\n|version=15.1\n|kills=12\n|name=X\n|Ham, times:12\n}}\n{{Loot2\n|version=13.1\n|kills=5000\n|name=X\n|Ham, times:500\n}}', 'X');
+  assert.equal(st.kills, 5000);
+});
+test('drops: shipped data is sane', () => {
+  assert.ok(A.lootAll.length > 2000);
+  assert.ok(A.lootAll.filter(c => c.diff).length > 800, 'bestiary creatures');
+  A.lootAll.forEach(c => c.drops.forEach(d => { assert.ok(d.item, c.name); assert.ok(d.p === null || (d.p >= 0 && d.p <= 100), c.name + ' ' + d.item); }));
+  const mpa = A.lootGet('demon').drops.find(d => d.item === 'Magic Plate Armor'); assert.ok(mpa.p > 0 && mpa.p < 1);
+});
+test('drops: search by creature and by item; kills needed', () => {
+  assert.equal(A.lootFind('dragon lord', { set: 'besti' }).names[0].c.name, 'Dragon Lord');
+  const r = A.lootFind('magic plate armor', { set: 'all' }); assert.equal(r.names.length, 0); assert.ok(r.items.some(x => x.c.name === 'Demon'));
+  assert.ok(r.items[0].d.p >= r.items[1].d.p);
+  assert.equal(A.lootKills(50, .5), 1); assert.equal(A.lootKills(1, .9), 230); assert.equal(A.lootKills(100, .9), 1); assert.equal(A.lootKills(0, .9), Infinity);
+});

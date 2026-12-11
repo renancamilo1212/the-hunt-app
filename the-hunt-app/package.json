@@ -1,7 +1,7 @@
 {
   "name": "hunt-dos-mininu",
   "productName": "The Hunt App",
-  "version": "1.9.6",
+  "version": "1.10.0",
   "description": "Loot split and Tibia calculators for the squad",
   "main": "main.js",
   "author": "The Hunt App",
@@ -9,6 +9,7 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win nsis portable",
+    "loot": "node tools/build-loot.js",
     "test": "node --check main.js && node --check preload.js && node --test tests/app.test.js"
   },
   "build": {
