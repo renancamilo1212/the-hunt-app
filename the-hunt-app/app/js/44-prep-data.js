@@ -7,7 +7,7 @@ const ELC = { physical: '#b9b9b9', fire: '#ff7a2f', earth: '#62c34a', energy: '#
 const ELI = { physical: 'Physical Damage Icon', fire: 'Fire Damage Icon', earth: 'Poisoned Icon', energy: 'Electrified Icon', ice: 'Freezing Icon', holy: 'Holy Damage Icon', death: 'Cursed Icon', lifedrain: 'Life Drain Icon', manadrain: 'Mana Drain Icon', drown: 'Drowning Icon' };
 function elIco(e, cls = 'eli') {
   const p = typeof bWiki !== 'undefined' && bWiki[ELI[e]];
-  if (!p && typeof wikiNeed === 'function') wikiNeed(Object.values(ELI), () => { rerun('prep'); if (window.miniDraw) miniDraw(); });
+  if (!p && typeof wikiNeed === 'function') wikiNeed(Object.values(ELI), () => { rerun('prep'); rerun('bosstiary'); if (window.miniDraw) miniDraw(); });
   return p ? `<img class="${cls}" src="${esc(wikiImg(p))}" alt="" width="18" height="18">` : `<i class="${cls} sq" style="background:${ELC[e]}"></i>`;
 }
 const ATK = ['physical', 'fire', 'earth', 'energy', 'ice', 'holy', 'death'];
