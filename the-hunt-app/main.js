@@ -81,6 +81,9 @@ function createWindow() {
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
+  if (process.env.PORTABLE_EXECUTABLE_FILE && process.platform === 'win32') { // pinning the window to the taskbar pins the portable exe, not the copy it unpacks to Temp (that copy is gone or out of date next time)
+    const exe = process.env.PORTABLE_EXECUTABLE_FILE; try { win.setAppDetails({ appId: 'com.huntdosmininu.app', relaunchCommand: `"${exe}"`, relaunchDisplayName: 'The Hunt App', appIconPath: exe, appIconIndex: 0 }); } catch (e) { logErr('app details', e); }
+  }
   Menu.setApplicationMenu(null);
   if (s.max) win.maximize();
   win.setAlwaysOnTop(!!s.pin);
@@ -340,6 +343,15 @@ function portableShortcut() {
     shell.writeShortcutLink(lnk, fs.existsSync(lnk) ? 'replace' : 'create', { target: exe, appUserModelId: 'com.huntdosmininu.app', icon: exe, iconIndex: 0, description: 'The Hunt App: Tibia toolkit' });
   } catch (e) { logErr('shortcut', e); }
 }
+function taskbarPin() {
+  const exe = process.env.PORTABLE_EXECUTABLE_FILE; if (!exe || process.platform !== 'win32') return;
+  /* a taskbar pin made before 1.14.1 points at an unpacked Temp copy or an older portable: move it to this one */
+  try {
+    const pin = path.join(app.getPath('appData'), 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar', 'The Hunt App.lnk');
+    if (fs.existsSync(pin)) { const cur = shell.readShortcutLink(pin), t = cur.target || '';
+      if (t !== exe && (t.toLowerCase().startsWith(app.getPath('temp').toLowerCase()) || /Portable/i.test(t))) shell.writeShortcutLink(pin, 'replace', { target: exe, args: '', appUserModelId: 'com.huntdosmininu.app', icon: exe, iconIndex: 0, description: 'The Hunt App: Tibia toolkit' }); }
+  } catch (e) { logErr('taskbar pin', e); }
+}
 /* Windows 10/11 also read a notification's sender name and header icon from this per-user registration of the app ID */
 function toastIdentity() {
   if (process.platform !== 'win32' || !app.isPackaged) return;
@@ -441,6 +453,6 @@ ipcMain.handle('upd:page', () => shell.openExternal(`https://github.com/${UPD_RE
 function updStart() { if (!app.isPackaged || process.platform !== 'win32') return; setTimeout(updCheck, 20e3); updTimer = setInterval(updCheck, 6 * 36e5); }
 
 if (!app.requestSingleInstanceLock()) app.quit();
-else app.whenReady().then(() => { portableShortcut(); toastIdentity(); autoStartFollow(); createWindow(); updStart(); });
+else app.whenReady().then(() => { portableShortcut(); taskbarPin(); toastIdentity(); autoStartFollow(); createWindow(); updStart(); });
 app.on('before-quit', () => { quitting = true; });
 app.on('window-all-closed', () => app.quit());
