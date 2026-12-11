@@ -10,6 +10,16 @@ let boPick = '', boN = 40, boBusy = '', boErr = {};
 const bosstAll = () => lootAll.filter(c => c.bcls);
 const boKills = (tot, c) => (tot[c.k] || {}).kills || 0;
 function bossOpen(name) { show('bosstiary'); $('boQ').value = $('boCls').value = $('boSt').value = ''; boPick = name; boDraw(); $('boCard').scrollIntoView({ block: 'start' }); }
+/* any boss shown elsewhere in the app opens its page here: bossAttr() on the row or picture, bossName() for its name (a real button, so the keyboard works too) */
+const BO_ALIAS = { 'dragonking zyrtarch': 'Soul of Dragonking Zyrtarch', tentugly: "Tentugly's Head" };
+function bossGet(n) { const c = lootGet(BO_ALIAS[crKey(n)] || n); return c && c.bcls ? c : null; }
+const bossAttr = n => { const c = bossGet(n); return c ? ` data-boss="${esc(c.name)}" title="See ${esc(c.name)} in the Bosstiary"` : ''; };
+const bossName = n => { const a = bossAttr(n); return a ? `<button class="lolink"${a}>${esc(n)}</button>` : esc(n); };
+document.addEventListener('click', e => {
+  const el = e.target.closest && e.target.closest('[data-boss]'); if (!el) return;
+  const b = e.target.closest('button,a,input,select,label'); if (b && b !== el && el.contains(b)) return; // the row's own buttons keep their job
+  bossOpen(el.dataset.boss);
+});
 function bossLog(c) { show('boss'); const i = $('bsB'); i.value = c.name; i.dispatchEvent(new Event('input')); $('bsHits').innerHTML = ''; if (c.cd > 0 && !bosses.some(b => crKey(b.boss) === c.k)) $('bsH').value = c.cd; }
 function boStats(c) { // what it hits with and what it's weak to
   const x = crGet(c.name), gone = (crData[c.k] || {}).miss && crData[c.k].v === 2;
@@ -32,7 +42,7 @@ function boDraw() {
   const tot = bestiTotals(), q = $('boQ').value, fs = $('boSt').value, inf = c => bosstInfo(c.bcls, boKills(tot, c));
   const ok = ({ c }) => { if (!fs) return true; const k = boKills(tot, c), st = inf(c).st; return fs === 'none' ? !k : fs === 'going' ? k > 0 && st < 3 : st === 3; };
   const r = lootFind(q, { set: 'bosst', bcls: $('boCls').value }); r.names = r.names.filter(ok); r.items = r.items.filter(ok);
-  if (!boPick) { const b = boosted && boosted.b && lootGet(boosted.b.name), c = b && b.bcls ? b : bosstAll()[0]; boPick = c ? c.name : ''; }
+  if (!boPick) { const c = (boosted && boosted.b && bossGet(boosted.b.name)) || bosstAll()[0]; boPick = c ? c.name : ''; }
   const row = ({ c, d }) => { const k = boKills(tot, c), i = inf(c);
     return `<button class="lorow" data-bo="${esc(c.name)}" aria-pressed="${c.name === boPick}">${wikiSpr(c.name, '', 32)}<span><b>${esc(c.name)}</b><small>${d ? esc(d.item) : [c.bcls, c.hp && gp(c.hp) + ' hp', c.exp && gp(c.exp) + ' exp'].filter(Boolean).map(esc).join(' · ')}</small></span><em class="${d ? 'gold' : i.st === 3 ? 'pos' : ''}">${d ? esc(d.p > 0 ? (c.kills < 300 ? '~' : '') + lootPct(d.p) : d.r || '?') : i.st === 3 ? 'Mastered' : k ? `${gp(k)} / ${gp(i.next)}` : ''}</em></button>`; };
   const nm = r.names.slice(0, boN), it = r.items.slice(0, boN);

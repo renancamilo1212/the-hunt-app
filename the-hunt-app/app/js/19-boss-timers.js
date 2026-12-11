@@ -42,8 +42,8 @@ tool('boss', 'Trackers', 'Boss timers', `
   bosses.sort((a, b) => bReady(a) - bReady(b));
   const now = Date.now();
   $('bsChars').innerHTML = [...new Set(bosses.map(b => b.char).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('');
-  $('bsOut').innerHTML = bosses.length ? `<h2>Cooldowns</h2><table><thead><tr><th>Boss</th><th>Character</th><th>Ready</th><th></th></tr></thead><tbody>${bosses.map(b => { const r = bReady(b), ok = r <= now; return `<tr${ok ? ' class="best"' : ''}>
-    <td><div class="itm">${bossSpr(b.boss, 56)}<b>${esc(b.boss)}</b></div></td><td>${esc(b.char || '–')}</td><td>${ok ? '<b class="pos">Ready</b>' : `${until(r)}<br><small class="note">${ukT(r)}</small>`}</td>
+  $('bsOut').innerHTML = bosses.length ? `<h2>Cooldowns</h2><table><thead><tr><th>Boss</th><th>Character</th><th>Ready</th><th></th></tr></thead><tbody>${bosses.map(b => { const r = bReady(b), ok = r <= now; return `<tr${ok ? ' class="best"' : ''}${bossAttr(b.boss)}>
+    <td><div class="itm">${bossSpr(b.boss, 56)}<b>${bossName(b.boss)}</b></div></td><td>${esc(b.char || '–')}</td><td>${ok ? '<b class="pos">Ready</b>' : `${until(r)}<br><small class="note">${ukT(r)}</small>`}</td>
     <td class="n" style="white-space:nowrap"><button class="btn sm" data-k="${b.id}">Killed now</button> <button class="btn sm" data-x="${b.id}" aria-label="Remove ${esc(b.boss)}">✕</button></td></tr>`; }).join('')}</tbody></table>` : '<h2>No cooldowns yet</h2><p class="note">Log your first kill on the left.</p>';
   bossFix($('bsOut'));
   if (!bImgBusy && bosses.some(b => !(bKey(b.boss) in bWiki))) bossImgs();

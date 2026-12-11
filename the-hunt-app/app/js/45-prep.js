@@ -88,7 +88,7 @@ tool('prep', 'Live', 'Hunt prep', `
     ${list.map(x => { const c = x.c; if (!c) return `<tr><td></td><td>${esc(x.n)}</td><td colspan="5" class="note">${(crData[crKey(x.n)] || {}).miss ? 'not on TibiaWiki' : 'loading…'}</td></tr>`;
       const hits = Object.entries(c.dmg).sort((p, q) => q[1] - p[1]).slice(0, 3).map(([e, v]) => `<span style="color:${ELC[e]}">${ELN[e].toLowerCase()} ${gp(v)}</span>`).join(', ');
       const wk = Object.entries(c.weak).filter(([, v]) => v > 100).sort((p, q) => q[1] - p[1]).slice(0, 2).map(([e, v]) => `<span style="color:${ELC[e]}">${ELN[e].toLowerCase()} ${v}%</span>`).join(', ');
-      return `<tr><td style="width:36px">${wikiSpr(c.name, '', 32)}</td><td>${esc(c.name)}${c.boss ? ' <small class="note">boss</small>' : ''}</td><td class="n">${gp(c.hp)}</td><td class="n">${gp(c.exp)}</td><td>${hits || '–'}</td><td>${wk || '–'}</td><td>${bestiCell(c)}</td></tr>`; }).join('')}</tbody></table></div>`;
+      return `<tr><td style="width:36px">${wikiSpr(c.name, '', 32)}</td><td>${c.boss ? bossName(c.name) + ' <small class="note">boss</small>' : esc(c.name)}</td><td class="n">${gp(c.hp)}</td><td class="n">${gp(c.exp)}</td><td>${hits || '–'}</td><td>${wk || '–'}</td><td>${bestiCell(c)}</td></tr>`; }).join('')}</tbody></table></div>`;
   bossFix(out);
   out.querySelectorAll('[data-pp]').forEach(x => x.onclick = () => prepSpot(x.dataset.pp));
   if ($('ppAllSp')) $('ppAllSp').onclick = () => { bhPick = one; kept.bhL = String(spL); kept.bhV = voc; store.set('inputs', kept); ['bhL', 'bhV'].forEach(k => { const e = $(k); if (e) e.value = kept[k]; }); show('boosthunt'); rerun('boosthunt'); };

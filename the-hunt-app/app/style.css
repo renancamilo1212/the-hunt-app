@@ -434,3 +434,5 @@ body.mobile .top{padding-top:max(10px,env(safe-area-inset-top))}
 @media(max-width:900px){#boList{max-height:300px}}
 #boOut td .spr{width:32px;height:32px;object-fit:contain;flex:none}
 .bocnt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.bocnt input{width:90px}.bocnt .bbar2{flex:1;min-width:140px}
+[data-boss]{cursor:pointer}tr[data-boss]:hover{background:#ffffff0d}tr[data-boss]:hover .lolink{color:var(--gold);text-decoration:underline}
+.lolink{font-weight:inherit;text-shadow:inherit}.fig.boost .lolink{text-align:center}

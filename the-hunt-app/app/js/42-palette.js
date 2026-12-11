@@ -19,7 +19,7 @@ function palette() {
     ...T.map(t => ({ k: 'Tool', t: t.name, ic: ico(t.id), go: () => show(t.id) })),
     ...acts(),
     ...knownChars().map(c => ({ k: 'Character', t: c.name, s: c.level ? 'Level ' + c.level : '', go: () => { meSet(meFrom(c)); toast(`Now playing ${c.name}`); } })),
-    ...bossNames().map(n => ({ k: 'Boss', t: n, go: () => { show('boss'); const i = $('bsB'); if (i) { i.value = n; i.dispatchEvent(new Event('input')); $('bsHits').innerHTML = ''; } } })),
+    ...bossNames().map(n => ({ k: 'Boss', t: n, go: () => { const x = bossGet(n); if (x) return bossOpen(x.name); show('boss'); const i = $('bsB'); if (i) { i.value = n; i.dispatchEvent(new Event('input')); $('bsHits').innerHTML = ''; } } })),
     ...(prepNames ? prepNames.sp.map(n => ({ k: 'Spot', t: n, s: 'hunt prep', go: () => prepSpot(n) })) : []),
     ...(prepNames ? prepNames.cr.map(n => ({ k: 'Creature', t: n, s: 'hunt prep', go: () => prepCreature(n) })) : []),
     ...lootAll.map(c => ({ k: 'Drops', t: c.name, s: 'loot and chances', go: () => c.bcls ? bossOpen(c.name) : lootOpen(c.name) })),

@@ -29,7 +29,7 @@ tool('home', 'Home', 'Home', `
   bossFix($('hoBoost'));
   /* boss timers: yours first, soonest first */
   const bs = bosses.slice().sort((x, y) => (mine(y.char) - mine(x.char)) || bReady(x) - bReady(y)).slice(0, 6);
-  $('hoBoss').innerHTML = `<h2>Boss timers</h2>${bs.length ? `<table><tbody>${bs.map(x => { const r = bReady(x) <= now; return `<tr><td style="width:36px">${bossSpr(x.boss, 32)}</td><td>${esc(x.boss)}<br><small class="note">${esc(x.char || '')}</small></td><td class="n ${r ? 'pos' : ''}">${r ? 'Ready' : until(bReady(x))}</td></tr>`; }).join('')}</tbody></table>` : '<p class="note">No kills logged yet. Boss Kill screenshots log them by themselves.</p>'}
+  $('hoBoss').innerHTML = `<h2>Boss timers</h2>${bs.length ? `<table><tbody>${bs.map(x => { const r = bReady(x) <= now; return `<tr${bossAttr(x.boss)}><td style="width:36px">${bossSpr(x.boss, 32)}</td><td>${bossName(x.boss)}<br><small class="note">${esc(x.char || '')}</small></td><td class="n ${r ? 'pos' : ''}">${r ? 'Ready' : until(bReady(x))}</td></tr>`; }).join('')}</tbody></table>` : '<p class="note">No kills logged yet. Boss Kill screenshots log them by themselves.</p>'}
     <div class="row"><button class="btn sm" data-go="boss">All timers</button></div>`;
   bossFix($('hoBoss'));
   /* today: hunts + reminders */

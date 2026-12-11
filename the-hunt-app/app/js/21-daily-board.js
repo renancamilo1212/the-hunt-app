@@ -9,7 +9,7 @@ async function loadBoosted(force) {
   } catch (e) { boostErr = errMsg(e); boostErrT = Date.now(); }
   boostBusy = false; rerun('daily'); rerun('boosthunt'); rerun('home'); boostBar();
 }
-const boostFig = (l, x) => `<div class="fig boost"><small>${l}</small>${x && x.name ? `${wikiSpr(x.name, x.image_url, 64)}<div class="big">${esc(x.name)}</div>` : '<div class="big">…</div>'}</div>`;
+const boostFig = (l, x) => `<div class="fig boost"${x && x.name && /boss/i.test(l) ? bossAttr(x.name) : ''}><small>${l}</small>${x && x.name ? `${wikiSpr(x.name, x.image_url, 64)}<div class="big">${/boss/i.test(l) ? bossName(x.name) : esc(x.name)}</div>` : '<div class="big">…</div>'}</div>`;
 tool('daily', 'Live', 'Daily board', `
 <p class="lead">Everything that changes at server save, plus your next timers.</p>
 <div class="cols"><div><div class="card" id="dyTop"></div><div class="card" id="dyBoost"></div></div><div class="card" id="dyNext"></div></div>`, () => {
@@ -23,7 +23,7 @@ tool('daily', 'Live', 'Daily board', `
   bossFix($('dyBoost')); if (boosted) wikiNeed([boosted.c && boosted.c.name, boosted.b && boosted.b.name], () => rerun('daily'));
   $('dyRef').onclick = () => loadBoosted(true);
   const items = [...bosses.map(b => ({ t: bReady(b), what: b.boss, who: b.char, go: 'boss' })), ...rems.map(r => ({ t: r.due, what: r.label, who: r.char, go: 'timers' }))].sort((a, b) => a.t - b.t).slice(0, 10);
-  $('dyNext').innerHTML = `<h2>Coming up</h2>${items.length ? `<table><tbody>${items.map(i => `<tr${i.t <= now ? ' class="best"' : ''}><td>${esc(i.what)}${i.who ? `<br><small class="note">${esc(i.who)}</small>` : ''}</td><td class="n">${i.t <= now ? '<b class="pos">Ready</b>' : until(i.t)}</td></tr>`).join('')}</tbody></table>` : '<p class="note">No boss timers or reminders yet.</p>'}
+  $('dyNext').innerHTML = `<h2>Coming up</h2>${items.length ? `<table><tbody>${items.map(i => `<tr${i.t <= now ? ' class="best"' : ''}${i.go === 'boss' ? bossAttr(i.what) : ''}><td>${i.go === 'boss' ? bossName(i.what) : esc(i.what)}${i.who ? `<br><small class="note">${esc(i.who)}</small>` : ''}</td><td class="n">${i.t <= now ? '<b class="pos">Ready</b>' : until(i.t)}</td></tr>`).join('')}</tbody></table>` : '<p class="note">No boss timers or reminders yet.</p>'}
     <div class="row" style="margin-top:10px"><button class="btn sm" data-go="boss">Boss timers</button><button class="btn sm" data-go="timers">Reminders</button></div>`;
   $('dyNext').querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
 });
