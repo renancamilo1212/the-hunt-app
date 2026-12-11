@@ -22,11 +22,25 @@ document.addEventListener('click', e => {
 });
 function bossLog(c) { show('boss'); const i = $('bsB'); i.value = c.name; i.dispatchEvent(new Event('input')); $('bsHits').innerHTML = ''; if (c.cd > 0 && !bosses.some(b => crKey(b.boss) === c.k)) $('bsH').value = c.cd; }
 function boStats(c) { // what it hits with and what it's weak to
-  const x = crGet(c.name), gone = (crData[c.k] || {}).miss && crData[c.k].v === 2;
+  const x = crGet(c.name), gone = (crData[c.k] || {}).miss && crData[c.k].v === CR_V;
   if (!x) return `<p class="note">${gone ? 'TibiaWiki has no stats for this boss.' : boErr[c.name] ? `Could not reach TibiaWiki: ${boErr[c.name]} <button class="btn sm" id="boRe">Retry</button>` : 'Reading its stats on TibiaWiki…'}</p>`;
   const hit = Object.entries(x.dmg).sort((a, b) => b[1] - a[1]), weak = ATK.filter(e => x.weak[e] != null).map(e => [e, x.weak[e]]).sort((a, b) => b[1] - a[1]);
   return `<div class="cols even"><div><h4>Hits you with</h4>${hit.map(([e, v]) => elBar(e, v, hit[0][1], gp(v))).join('') || '<p class="note">TibiaWiki lists no damage numbers.</p>'}${hit.length ? '<p class="note">Biggest hit recorded per element.</p>' : ''}</div>
     <div><h4>Damage it takes</h4>${weak.map(([e, v]) => elBar(e, v, 150, v <= 0 ? '<span class="neg">immune</span>' : `<span class="${v > 100 ? 'pos' : v < 100 ? 'neg' : ''}">${Math.round(v)}%</span>`)).join('') || '<p class="note">TibiaWiki lists no resistances.</p>'}${weak.length ? '<p class="note">100% = normal. Above is a weakness, below is a resistance.</p>' : ''}</div></div>`;
+}
+/* the third column: where, how it fights, and how to beat it (all from its TibiaWiki page) */
+const boPara = s => s.split(/\n+/).map(l => l.trim()).filter(Boolean).reduce((o, l) => { const li = /^[*#]+\s*/.test(l); if (li) { if (!o.ul) o.h += '<ul>', o.ul = 1; o.h += '<li>' + esc(l.replace(/^[*#]+\s*/, '')) + '</li>'; } else { if (o.ul) o.h += '</ul>', o.ul = 0; o.h += '<p>' + esc(l) + '</p>'; } return o; }, { h: '', ul: 0 });
+const boText = s => { const o = boPara(s); return o.h + (o.ul ? '</ul>' : ''); };
+function boInfo(c) {
+  const x = crGet(c.name), i = x && x.info;
+  if (!i) return x ? '<p class="note">TibiaWiki has no details for this boss.</p>' : '<p class="note">Reading TibiaWiki…</p>';
+  const yn = v => /^yes/i.test(v) ? 'yes' : /^no/i.test(v) ? 'no' : v;
+  const facts = [['Location', i.where], ['Spawns', i.spawn], ['Max damage', i.maxdmg], ['Fight time limit', i.time], ['Walks through', i.through], ['Walks around', i.around], ['Paralysable', /^yes/i.test(i.para) ? 'no' : /^no/i.test(i.para) ? 'yes' : ''], ['Sees invisible', yn(i.invis)], ['Pushable', yn(i.push)], ['Speed', i.speed], ['Armour', i.armor], ['Mitigation', i.mit && i.mit + '%'], ['Added in', i.ver]].filter(f => f[1]);
+  return `<h4>About</h4>${facts.length ? `<table class="bofacts"><tbody>${facts.map(([k, v]) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>` : ''}
+    ${i.ab.length ? `<h4>Attacks</h4><ul class="boab">${i.ab.map(a => `<li>${a.e ? elIco(a.e) : '<i class="eli"></i>'}<span>${esc(a.n)}</span>${a.d ? `<b>${esc(a.d)}</b>` : ''}</li>`).join('')}</ul>` : ''}
+    <h4>Strategy</h4>${i.strat ? `<div class="botxt">${boText(i.strat)}</div>` : '<p class="note">TibiaWiki has no strategy for this boss yet.</p>'}
+    ${i.behave ? `<h4>Behaviour</h4><div class="botxt">${boText(i.behave)}</div>` : ''}${i.notes ? `<h4>Notes</h4><div class="botxt">${boText(i.notes)}</div>` : ''}
+    <p class="note">From <a href="${esc(wikiUrl(c.name))}" target="_blank" rel="noopener">its TibiaWiki page</a>.</p>`;
 }
 function boHtml(c, q, kills) {
   const i = bosstInfo(c.bcls, kills), top = i.need[2], pct = Math.min(1, kills / top) * 100;
@@ -35,7 +49,7 @@ function boHtml(c, q, kills) {
     <h4>Your kills</h4><div class="bocnt"><input id="boK" type="number" min="0" value="${kills}" aria-label="Your kills of ${esc(c.name)}"><button class="btn sm" id="boKs">Save</button>
       <div class="bbar2" title="Stages at ${i.need.join(' / ')}"><b style="width:${pct.toFixed(1)}%"></b>${i.need.slice(0, 2).map(n => `<i style="left:${(n / top * 100).toFixed(1)}%"></i>`).join('')}</div></div>
     <p class="note">${i.st === 3 ? '<b class="pos">Mastery</b>: complete' : `<b>${BOSST_ST[i.st]}</b> · ${gp(i.next - kills)} more for ${BOSST_ST[i.st + 1]}`} · ${i.pts} of ${BOSST[c.bcls][1].reduce((a, x) => a + x, 0)} boss points</p>
-    ${boStats(c)}<h4>Drops</h4>${lootDrops(c, q)}`;
+    ${boStats(c)}`;
 }
 function boDraw() {
   if (!$('boList')) return;
@@ -51,15 +65,16 @@ function boDraw() {
   $('boList').querySelectorAll('[data-bo]').forEach(b => b.onclick = () => { boPick = b.dataset.bo; boDraw(); if (matchMedia('(max-width:900px)').matches) $('boOut').scrollIntoView({ block: 'start' }); });
   if ($('boMore')) $('boMore').onclick = () => { boN += 60; boDraw(); };
   const c = lootGet(boPick); $('boOut').innerHTML = c && c.bcls ? boHtml(c, q, boKills(tot, c)) : '<p class="note">Pick a boss to see its stats and drops.</p>';
+  $('boInfo').innerHTML = c && c.bcls ? boInfo(c) : ''; $('boDrops').innerHTML = c && c.bcls ? `<h4>Drops</h4>${lootDrops(c, q)}` : '';
   if (c && c.bcls) {
     const x = crData[c.k];
-    if ((!x || x.v !== 2 || Date.now() - x.t > 30 * 864e5) && !boBusy && !boErr[c.name]) { boBusy = c.name; crLoad([c.name]).catch(e => { boErr[c.name] = errMsg(e); }).finally(() => { boBusy = ''; rerun('bosstiary'); }); }
+    if ((!x || x.v !== CR_V || Date.now() - x.t > 30 * 864e5) && !boBusy && !boErr[c.name]) { boBusy = c.name; crLoad([c.name]).catch(e => { boErr[c.name] = errMsg(e); }).finally(() => { boBusy = ''; rerun('bosstiary'); }); }
     if ($('boRe')) $('boRe').onclick = () => { delete boErr[c.name]; boDraw(); };
     $('boLog').onclick = () => bossLog(c);
     const save = () => { const n = Math.max(0, Math.floor(+$('boK').value || 0)); $('boK').blur(); besti.base[c.k] = { n, t: Date.now() }; bestiSave(); toast(`${c.name}: ${gp(n)} kills`); };
     $('boKs').onclick = save; $('boK').onkeydown = e => { if (e.key === 'Enter') save(); };
     $('boOut').querySelectorAll('[data-prep]').forEach(b => b.onclick = () => prepCreature(b.dataset.prep));
-    $('boOut').querySelectorAll('[data-item]').forEach(b => b.onclick = () => { $('boQ').value = b.dataset.item; $('boCls').value = $('boSt').value = ''; boN = 40; boDraw(); $('boCard').scrollIntoView({ block: 'start' }); });
+    $('boDrops').querySelectorAll('[data-item]').forEach(b => b.onclick = () => { $('boQ').value = b.dataset.item; $('boCls').value = $('boSt').value = ''; boN = 40; boDraw(); $('boCard').scrollIntoView({ block: 'start' }); });
   }
   bossFix($('boCard'));
   wikiNeed([...nm, ...it].map(x => x.c.name).concat(c ? [c.name, ...c.drops.map(d => d.item)] : []), boDraw);
@@ -73,7 +88,7 @@ tool('bosstiary', 'Trackers', 'Bosstiary', `
 <div class="card" id="boCard" style="margin-top:14px"><div class="lofil"><div><label for="boQ">Boss or item</label><input id="boQ" type="search" placeholder="e.g. Chagorz, or Bag You Covet" autocomplete="off"></div>
   <div><label for="boCls">Class</label><select id="boCls">${opts([['', 'Any'], ...Object.keys(BOSST).map(x => [x, x])], '')}</select></div>
   <div><label for="boSt">Progress</label><select id="boSt">${opts([['', 'Any'], ['none', 'Not killed yet'], ['going', 'In progress'], ['done', 'Mastered']], '')}</select></div></div>
-  <div class="cols lo"><div id="boList"></div><div id="boOut"></div></div></div>`, () => boDraw(), () => {
+  <div class="cols lo bo3"><div id="boList"></div><div id="boOut"></div><div id="boInfo"></div><div id="boDrops"></div></div></div>`, () => boDraw(), () => {
   const go = () => { boN = 40; boDraw(); };
   $('boQ').addEventListener('input', go); ['boCls', 'boSt'].forEach(i => $(i).addEventListener('change', go));
 });

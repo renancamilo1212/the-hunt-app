@@ -1,4 +1,5 @@
 /* ---------- Hunt prep data: creatures, hunting spots and protection gear from TibiaWiki (cached) ---------- */
+const CR_V = 3; // creature cache version: bump to re-read bosses
 const WAPI = 'https://tibia.fandom.com/api.php?format=json&formatversion=2&action=query';
 const EL = ['physical', 'fire', 'earth', 'energy', 'ice', 'holy', 'death', 'lifedrain', 'manadrain', 'drown'];
 const ELN = { physical: 'Physical', fire: 'Fire', earth: 'Earth', energy: 'Energy', ice: 'Ice', holy: 'Holy', death: 'Death', lifedrain: 'Life drain', manadrain: 'Mana drain', drown: 'Drown' };
@@ -19,6 +20,52 @@ const BESTI = { Harmless: [5, 10, 25, 1], Trivial: [10, 100, 250, 5], Easy: [25,
 const BESTI_RARE = { Harmless: 5, Trivial: 10, Easy: 30, Medium: 50, Hard: 100, Challenging: 200 }; // very rare creatures: 2 / 3 / 5 kills
 const bestiNeed = c => { const d = c && BESTI[c.diff]; if (!d) return null; return /very rare/i.test(c.occ || '') ? [2, 3, 5, BESTI_RARE[c.diff]] : d; };
 
+/* a whole infobox field, even across lines and nested templates (wikiBox only keeps the first line) */
+function wikiField(src, k) {
+  const m = new RegExp('^[ \\t]*\\|[ \\t]*' + k + '[ \\t]*=', 'm').exec(src = String(src || '')); if (!m) return '';
+  let i = m.index + m[0].length, d = 0;
+  for (; i < src.length; i++) {
+    const two = src.substr(i, 2);
+    if (two === '{{' || two === '[[') { d++; i++; } else if (two === '}}' || two === ']]') { if (!d) break; d--; i++; } else if (!d && src[i] === '\n' && /^\n[ \t]*\|/.test(src.substr(i, 40))) break;
+  }
+  return src.slice(m.index + m[0].length, i).trim();
+}
+/* wiki markup → plain text, keeping paragraph and list breaks (escape it before showing) */
+function wikiText(v) {
+  let s = String(v || '').replace(/<ref[^>]*\/>|<ref[^>]*>[\s\S]*?<\/ref>|<gallery[\s\S]*?<\/gallery>|<!--[\s\S]*?-->/gi, '').replace(/\[\[(?:File|Image):(?:[^\[\]]|\[\[[^\]]*\]\])*\]\]/gi, '').replace(/^\{\|[\s\S]*?^\|\}/gm, '').replace(/^(=+)\s*(.*?)\s*\1\s*$/gm, '$2:').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '');
+  for (let k = 0; k < 4; k++) s = s.replace(/\{\{([^{}]*)\}\}/g, (m, b) => { const a = b.split('|'), n = a.shift().trim().toLowerCase(), v = a.map(x => x.trim()).filter(x => x && !/^[a-z_ ]+=/i.test(x));
+    return /^(spoiler section|spoiler|ilink|link|itemlink|loot item)$/.test(n) ? v.join(', ') : /^(mapper coords|clear|sound list|stub|translate|cite)/.test(n) ? '' : v.join(' '); });
+  return s.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').replace(/\[https?:\/\/\S+\s*([^\]]*)\]/g, '$1').replace(/'''?/g, '').replace(/&nbsp;/g, ' ').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+/* the top-level {{templates}} in a piece of wikitext, each as [name, ...args] (args split only at their own level) */
+function wikiTpls(src) {
+  const out = []; src = String(src || '');
+  for (let i = 0; i < src.length; i++) {
+    if (src.substr(i, 2) !== '{{') continue;
+    let d = 0, j = i, parts = [], cur = '';
+    for (; j < src.length; j++) {
+      const two = src.substr(j, 2);
+      if (two === '{{' || two === '[[') { if (d) cur += two; d++; j++; continue; }
+      if (two === '}}' || two === ']]') { d--; if (!d) break; cur += two; j++; continue; }
+      if (src[j] === '|' && d === 1) { parts.push(cur); cur = ''; } else cur += src[j];
+    }
+    parts.push(cur); out.push(parts); i = j + 1;
+  }
+  return out;
+}
+/* boss page → what the Bosstiary shows beside the numbers */
+function bossInfoParse(src) {
+  const t = k => wikiText(wikiField(src, k)).replace(/^(\?|--|none|unknown)$/i, ''), ab = [];
+  for (const [kind, ...args] of wikiTpls(wikiField(src, 'abilities')).flatMap(t => /^ability list$/i.test(t[0].trim()) ? t.slice(1).flatMap(wikiTpls) : [t])) {
+    const named = {}, pos = []; args.forEach(x => { const m = /^\s*([a-z_]+)\s*=([\s\S]*)$/i.exec(x); if (m) named[m[1].toLowerCase()] = m[2].trim(); else pos.push(x.trim()); });
+    const k = kind.trim().toLowerCase(), el = String(named.element || (k === 'ability' ? pos[2] || '' : '')).toLowerCase().trim().replace('life drain', 'lifedrain').replace('mana drain', 'manadrain').replace(/ (field|bomb|wave|beam)s?$/, '');
+    if (k === 'melee') ab.push({ n: 'Melee', d: wikiText(pos[0]), e: 'physical' });
+    else if (k === 'ability') ab.push({ n: wikiText(pos[0] || named.name), d: wikiText(pos[1] || named.damage), e: EL.includes(el) ? el : '' });
+    else if (/^(healing|summon|haste|strong haste|invisible|paralyze|drunk|self-heal)/.test(k)) ab.push({ n: wikiText([kind.trim(), pos[0]].filter(Boolean).join(': ')), d: k === 'healing' ? wikiText(pos[1] || named.range || '') : '', e: '' });
+  }
+  return { where: t('location'), strat: t('strategy'), behave: t('behaviour'), notes: t('notes'), maxdmg: t('maxdmg'), spawn: t('spawntype'), time: t('maxbattlelength'),
+    through: t('walksthrough'), around: t('walksaround'), para: t('paraimmune'), invis: t('senseinvis'), push: t('pushable'), speed: t('speed'), armor: t('armor'), mit: t('mitigation'), ver: t('implemented'), ab: ab.filter(x => x.n).slice(0, 30) };
+}
 /* creature page → what it hits with, what it's weak to */
 function crParse(src, title) {
   const f = wikiBox(src), n = v => parseFloat(String(v || '').replace(/[^\d.-]/g, ''));
@@ -30,13 +77,14 @@ function crParse(src, title) {
     String(src).replace(/\{\{Ability\|[^|}]*\|(?:[^|}]*?[-–~])?\s*(\d[\d,]*)\s*[+~?]*\s*\|(?:element=)?([a-z ]+)/gi, (m, b, e) => add(e.trim().toLowerCase().replace(/ (field|bomb|wave)$/, '').replace('mana drain', 'manadrain').replace('life drain', 'lifedrain'), +b.replace(/,/g, '')));
   }
   const weak = {}; [['physical', 'physicalDmgMod'], ['fire', 'fireDmgMod'], ['earth', 'earthDmgMod'], ['energy', 'energyDmgMod'], ['ice', 'iceDmgMod'], ['holy', 'holyDmgMod'], ['death', 'deathDmgMod']].forEach(([e, k]) => { const m = String(src).match(new RegExp('^[ \\t]*\\|[ \\t]*' + k + '[ \\t]*=[ \\t]*([^\\n]*)$', 'mi')), v = m ? n(m[1]) : NaN; if (isFinite(v)) weak[e] = v; });
-  return { name: wikiClean(f.name) || title, plural: wikiClean(f.plural), act: wikiClean(f.actualname), hp: n(f.hp) || 0, exp: n(f.exp) || 0, boss: /^yes/i.test(f.isboss || ''), diff: wikiClean(f.bestiarylevel), occ: wikiClean(f.occurrence), cls: wikiClean(f.bestiaryclass), dmg, weak, max: n((String(f.maxdmg).match(/total=(\d+)/) || [])[1]) || 0 };
+  const info = /^yes/i.test(f.isboss || '') ? { info: bossInfoParse(src) } : {};
+  return { ...info, name: wikiClean(f.name) || title, plural: wikiClean(f.plural), act: wikiClean(f.actualname), hp: n(f.hp) || 0, exp: n(f.exp) || 0, boss: /^yes/i.test(f.isboss || ''), diff: wikiClean(f.bestiarylevel), occ: wikiClean(f.occurrence), cls: wikiClean(f.bestiaryclass), dmg, weak, max: n((String(f.maxdmg).match(/total=(\d+)/) || [])[1]) || 0 };
 }
 let crData = store.get('crData', {});
 const crKey = n => String(n || '').toLowerCase().trim();
 const crGet = n => { const c = crData[crKey(n)]; return c && !c.miss ? c : null; };
 async function crLoad(names, force) {
-  const need = [...new Set(names.map(crKey).filter(Boolean))].filter(k => force || !crData[k] || Date.now() - crData[k].t > 30 * 864e5 || ((crData[k].boss || crData[k].miss) && crData[k].v !== 2)); // v2: bosses read better since 1.13.0
+  const need = [...new Set(names.map(crKey).filter(Boolean))].filter(k => force || !crData[k] || Date.now() - crData[k].t > 30 * 864e5 || ((crData[k].boss || crData[k].miss) && crData[k].v !== CR_V)); // bosses read better since 1.13.0, with details since 1.14.0
   for (let i = 0; i < need.length; i += 40) {
     const part = need.slice(i, i + 40), titles = part.map(k => (lootGet(k) || {}).name || mkCap(k)); // the wiki is fussy about capitals: The Scourge of Oblivion
     const j = await getJ(`${WAPI}&prop=revisions&rvprop=content&rvslots=main&redirects=1&titles=${encodeURIComponent(titles.join('|'))}`);
@@ -46,10 +94,10 @@ async function crLoad(names, force) {
     (q.redirects || []).forEach(r => { back[r.to] = [...(back[r.to] || []), ...(back[r.from] || [])]; });
     (q.pages || []).forEach(p => {
       const asked = [...new Set([...(back[p.title] || []), crKey(p.title)])], src = p.revisions && p.revisions[0].slots.main.content;
-      const c = src && /\{\{Infobox Creature/i.test(src) ? { t: Date.now(), v: 2, ...crParse(src, p.title) } : { t: Date.now(), v: 2, miss: true };
+      const c = src && /\{\{Infobox Creature/i.test(src) ? { t: Date.now(), v: CR_V, ...crParse(src, p.title) } : { t: Date.now(), v: CR_V, miss: true };
       asked.forEach(k => crData[k] = c); if (!c.miss) { crData[crKey(c.name)] = c; if (c.plural) crData[crKey(c.plural)] = c; if (c.act) crData[crKey(c.act)] = c; }
     });
-    part.forEach(k => { if (!crData[k]) crData[k] = { t: Date.now(), v: 2, miss: true }; });
+    part.forEach(k => { if (!crData[k]) crData[k] = { t: Date.now(), v: CR_V, miss: true }; });
   }
   if (need.length) { const ks = Object.keys(crData); if (ks.length > 3000) ks.slice(0, ks.length - 3000).forEach(k => delete crData[k]); store.set('crData', crData); }
   return names.map(crGet);

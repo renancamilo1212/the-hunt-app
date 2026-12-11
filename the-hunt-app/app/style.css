@@ -436,3 +436,12 @@ body.mobile .top{padding-top:max(10px,env(safe-area-inset-top))}
 .bocnt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.bocnt input{width:90px}.bocnt .bbar2{flex:1;min-width:140px}
 [data-boss]{cursor:pointer}tr[data-boss]:hover{background:#ffffff0d}tr[data-boss]:hover .lolink{color:var(--gold);text-decoration:underline}
 .lolink{font-weight:inherit;text-shadow:inherit}.fig.boost .lolink{text-align:center}
+/* Bosstiary: details + strategy column (beside on wide windows, under the stats otherwise) */
+#v-bosstiary{max-width:1900px}
+.cols.bo3{grid-template-areas:"list out" "list info" "list drops";grid-template-rows:auto auto 1fr;align-items:start}
+#boList{grid-area:list}#boOut{grid-area:out}#boInfo{grid-area:info;margin-top:8px}#boDrops{grid-area:drops}#boDrops td .spr{width:32px;height:32px;object-fit:contain;flex:none}
+@media(min-width:1500px){.cols.bo3{grid-template-columns:minmax(0,3fr) minmax(0,5fr) minmax(0,4fr);grid-template-areas:"list out info" "list drops info";grid-template-rows:auto 1fr}#boInfo{margin-top:0;border-left:1px solid var(--line);padding-left:16px}#boList{max-height:1100px}}
+@media(max-width:900px){.cols.bo3{grid-template-areas:"list" "out" "info" "drops";grid-template-rows:none}}
+#boInfo h4:first-child{margin-top:0}.bofacts{width:100%}.bofacts th{text-align:left;color:var(--mute);font-weight:400;width:40%;vertical-align:top;white-space:normal}.bofacts td{text-align:left}
+.boab{list-style:none;padding:0;margin:0 0 8px}.boab li{display:flex;gap:6px;align-items:center;padding:3px 0;border-bottom:1px solid #ffffff10}.boab li span{flex:1;min-width:0}.boab li b{white-space:nowrap;font-weight:600}.boab .eli:not(img){display:inline-block}
+.botxt p{margin:0 0 8px;line-height:1.5}.botxt ul{margin:0 0 8px;padding-left:18px;line-height:1.5}

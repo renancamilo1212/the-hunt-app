@@ -212,3 +212,12 @@ test('market sprites: the two odd ones point at real files', () => {
   assert.equal(A.sprOf({ name: A.itemName('sai', 'Sais'), spr: 'x/xy/Sais.gif' }), 'd/d7/Sai.gif'); assert.match(A.sprOf({ name: 'noble bath tub kit', spr: '' }), /\/Bath_Tub\.gif$/);
   assert.match(A.sprOf({ name: A.itemName("claw of 'The Noxious Spawn'", ''), spr: '' }), /Claw_of_'The_Noxious_Spawn'\.gif$/);
 });
+
+test('bosstiary details: location, attacks and strategy from the boss page', () => {
+  const src = "{{Infobox Creature\n| name = Faceless Bane\n| isboss = yes\n| abilities = {{Ability List| {{Melee|0-500}}|{{Ability|Death Strike|300-900|element=death}}|{{Ability|Summons a [[Ripper Spectre]] at once|element=summon}} }}\n| maxdmg = 2000 (With summons ~3500)\n| paraimmune = ?\n| notes = Part of {{Spoiler Section|The Dream Courts Quest|Haunted House}}.\n| strategy = Avoid using [[Death Damage]] at all costs.\n* Trap it.\n* Use '''fire'''.\n| location = [[Buried Cathedral]].\n| loot = {{Loot Table\n |{{Loot Item|0-10|Platinum Coin|common}}\n}}\n}}";
+  const i = A.crParse(src, 'Faceless Bane').info;
+  assert.equal(i.where, 'Buried Cathedral.'); assert.equal(i.strat, 'Avoid using Death Damage at all costs.\n* Trap it.\n* Use fire.'); assert.equal(i.notes, 'Part of The Dream Courts Quest, Haunted House.');
+  assert.equal(i.maxdmg, '2000 (With summons ~3500)'); assert.equal(i.para, '');
+  assert.deepEqual(JSON.parse(JSON.stringify(i.ab)), [{ n: 'Melee', d: '0-500', e: 'physical' }, { n: 'Death Strike', d: '300-900', e: 'death' }, { n: 'Summons a Ripper Spectre at once', d: '', e: '' }]);
+  assert.equal(A.crParse('{{Infobox Creature\n| name = Rat\n| hp = 20\n}}', 'Rat').info, undefined);
+});
