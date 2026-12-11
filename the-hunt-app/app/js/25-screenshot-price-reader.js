@@ -2,6 +2,14 @@
 let myStat = store.get('myStat', {}); const myS = id => (myStat[mkW] || {})[id];
 let myPx = store.get('myPx', {}), shot = null, shotBusy = '', shotErr = '';
 const myP = id => (myPx[mkW] || {})[id];
+/* what your newest screenshot says an item costs: the cheapest sell offer, or the 30-day average from Details */
+function myBuy(id, w = mkW) {
+  const m = (myPx[w] || {})[id], s = (myStat[w] || {})[id], a = [];
+  if (m && m.sell > 0) a.push({ p: m.sell, t: m.t }); if (s && s.sell && s.sell.avg > 0) a.push({ p: s.sell.avg, t: s.t });
+  return a.sort((x, y) => y.t - x.t)[0] || null;
+}
+/* price to pay right now: your screenshot when it is newer than TibiaMarket's scan, else the cheapest offer, else the month's average */
+function mkPay(id, v, w = mkW) { const m = myBuy(id, w), p = !v ? 0 : v.sell_offer > 0 ? v.sell_offer : v.month_average_sell > 0 ? v.month_average_sell : 0; return m && (!p || !v.time || m.t > v.time * 1000) ? m.p : p; }
 const agoS = t => { const m = (Date.now() - t) / 6e4; return m < 1 ? 'now' : m < 60 ? Math.round(m) + 'm ago' : m < 2880 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; };
 function shotNum(t) { // OCR token → number, fixing the pixel-font mix-ups (Z→2, O→0, l→1 …)
   const raw = t.replace(/[^\w,.]/g, ''), core = raw.replace(/k{1,2}$/i, '');
@@ -92,7 +100,7 @@ function shotSave(id) {
   }
   shot.saved = id; shot.id = id;
   if (!mkWatch.includes(id)) { mkWatch.unshift(id); store.set('mkWatch', mkWatch); }
-  mkCheckAlerts();
+  mkCheckAlerts(); rerun('mygear');
 }
 /* which item is selected: the highlighted row's name (re-read by the main process) checked against its icon */
 const shNorm = t => String(t).toLowerCase().replace(/[^a-z' ]/g, ' ').replace(/ +/g, ' ').trim();

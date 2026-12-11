@@ -51,9 +51,9 @@ tool('forge', 'Calculators', 'Forge', `
   $('fgMk').onclick = async () => {
     const it = pickItem(), ids = [37110, ...(it ? [it.id] : [])];
     $('fgMsg').textContent = `Fetching ${mkW} prices…`;
-    try { const v = await mkValues(ids), pr = x => x ? (x.sell_offer > 0 ? x.sell_offer : x.month_average_sell) : 0, set = (id, n) => { if (n > 0) { $(id).value = n; kept[id] = String(n); } };
-      set('fgCP', pr(v[37110])); if (it) set('fgP', pr(v[it.id])); store.set('inputs', kept);
-      $('fgMsg').textContent = `Lowest ${mkW} sell offers${it ? '' : ' (pick an item to price it too)'}. Change world in Market prices.`; run('forge'); }
+    try { const v = await mkValues(ids), pr = id => mkPay(id, v[id]), set = (id, n) => { if (n > 0) { $(id).value = n; kept[id] = String(n); } };
+      set('fgCP', pr(37110)); if (it) set('fgP', pr(it.id)); store.set('inputs', kept);
+      $('fgMsg').textContent = `Lowest ${mkW} sell offers, or your screenshots where newer${it ? '' : ' (pick an item to price it too)'}. Change world in Market prices.`; run('forge'); }
     catch (e) { $('fgMsg').innerHTML = 'Could not reach TibiaMarket: ' + errMsg(e); }
   };
 });

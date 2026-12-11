@@ -11,10 +11,10 @@ async function imMarket() {
     const names = [...$('imItems').querySelectorAll('[data-price]')].map(e => e.dataset.price), its = names.map(n => mkItems.find(i => i.name.toLowerCase() === n.toLowerCase())).filter(Boolean), tok = mkItems.find(i => i.name.toLowerCase() === 'gold token');
     const ids = [...new Set([...its.map(i => i.id), ...(tok ? [tok.id] : [])])]; if (!ids.length) return toast('No market items here');
     imMsg = `Fetching ${esc(mkW)} prices…`; run('imbue');
-    const v = await mkValues(ids), pr = x => x ? (x.sell_offer > 0 ? x.sell_offer : x.month_average_sell) : 0;
-    its.forEach(i => { const p = pr(v[i.id]); if (p > 0) prices[names.find(n => n.toLowerCase() === i.name.toLowerCase())] = p; }); store.set('prices', prices);
-    if (tok && pr(v[tok.id]) > 0) { $('imTok').value = pr(v[tok.id]); kept.imTok = String(pr(v[tok.id])); store.set('inputs', kept); }
-    imMsg = `Lowest ${esc(mkW)} sell offers, ${ukT(Date.now(), { hour: '2-digit', minute: '2-digit' })}. Change world in Market prices.`;
+    const v = await mkValues(ids), pr = id => mkPay(id, v[id]);
+    its.forEach(i => { const p = pr(i.id); if (p > 0) prices[names.find(n => n.toLowerCase() === i.name.toLowerCase())] = p; }); store.set('prices', prices);
+    if (tok && pr(tok.id) > 0) { $('imTok').value = pr(tok.id); kept.imTok = String(pr(tok.id)); store.set('inputs', kept); }
+    imMsg = `Lowest ${esc(mkW)} sell offers (or your screenshots where newer), ${ukT(Date.now(), { hour: '2-digit', minute: '2-digit' })}. Change world in Market prices.`;
   } catch (e) { imMsg = 'Could not reach TibiaMarket: ' + errMsg(e); }
   run('imbue');
 }

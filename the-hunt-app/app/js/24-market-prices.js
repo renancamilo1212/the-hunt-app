@@ -97,9 +97,12 @@ document.addEventListener('scroll', mkTipHide, true);
 const spr = (it, sz = 32) => it && it.spr ? `<img class="spr" src="https://static.wikia.nocookie.net/tibia/images/${it.spr}/revision/latest?path-prefix=en" width="${sz}" height="${sz}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="spr" style="width:${sz}px;height:${sz}px"></span>`;
 const sprFix = root => root.querySelectorAll('img.spr').forEach(i => i.onerror = () => { i.style.visibility = 'hidden'; });
 const mkItem = id => mkItems && mkItems.find(i => i.id === id);
-async function mkValues(ids, world = mkW) { // TibiaMarket allows 5 requests a minute
+async function mkSlot() { // TibiaMarket allows 5 requests a minute
   const at = Math.max(Date.now(), mkLast + 12500), wait = at - Date.now(); mkLast = at; // book the slot now, so requests made together queue up
   if (wait > 0) await new Promise(r => setTimeout(r, wait));
+}
+async function mkValues(ids, world = mkW) {
+  await mkSlot();
   const out = {}; (await getJ(`${MK}market_values?server=${encodeURIComponent(world)}&item_ids=${ids.join(',')}`)).forEach(v => out[v.id] = v); return out;
 }
 async function loadWorlds() {
@@ -130,8 +133,8 @@ function mkLook(id, from) {
 }
 function mkLookDraw() {
   const b = $('mkLook'), it = mkLookId && mkItem(mkLookId); b.hidden = !it; if (!it) { b.innerHTML = ''; return; }
-  const src = T.find(t => t.id === mkLookFrom), on = mkWatch.includes(it.id), v = mkTipVals(it.id), old = v && v.time && Date.now() - v.time * 1000 > 7 * 864e5;
-  b.innerHTML = `<div class="row" style="margin-bottom:10px">${src ? `<button class="btn sm" id="mkLkB">← ${esc(src.name)}</button>` : ''}<span style="flex:1"></span><button class="btn sm" id="mkLkW"${on ? ' disabled' : ''}>${on ? 'On your watchlist ✓' : 'Add to watchlist'}</button><button class="btn sm" id="mkLkR"${mkLookBusy ? ' disabled' : ''}>Refresh</button><button class="btn sm" id="mkLkX" aria-label="Close this price">✕</button></div>${mkLookErr ? `<p class="err">${esc(mkLookErr)}</p>` : ''}${old ? `<p class="err">Old prices: TibiaMarket last updated this on ${esc(mkW)} ${ago(v.time * 1000)}. Check in game before buying.</p>` : ''}<div class="mktip mklook">${mkTipHtml(it.id)}</div>`;
+  const src = T.find(t => t.id === mkLookFrom), on = mkWatch.includes(it.id), v = mkTipVals(it.id), my = myBuy(it.id), est = ((sgEst[mkW] || {})[it.name.toLowerCase()] || {}).p, none = !mkLookBusy && !my && v && !(v.sell_offer > 0 || v.month_average_sell > 0), old = v && v.time && Date.now() - v.time * 1000 > 7 * 864e5 && !none && !(my && my.t > v.time * 1000);
+  b.innerHTML = `<div class="row" style="margin-bottom:10px">${src ? `<button class="btn sm" id="mkLkB">← ${esc(src.name)}</button>` : ''}<span style="flex:1"></span><button class="btn sm" id="mkLkW"${on ? ' disabled' : ''}>${on ? 'On your watchlist ✓' : 'Add to watchlist'}</button><button class="btn sm" id="mkLkR"${mkLookBusy ? ' disabled' : ''}>Refresh</button><button class="btn sm" id="mkLkX" aria-label="Close this price">✕</button></div>${mkLookErr ? `<p class="err">${esc(mkLookErr)}</p>` : ''}${old ? `<p class="err">Old prices: TibiaMarket last updated this on ${esc(mkW)} ${ago(v.time * 1000)}. Check in game before buying.</p>` : ''}${none && est > 0 ? `<p class="note">No price known on ${esc(mkW)}. Other worlds sell it for about <b class="gold">${gp(est)}</b>: a rough guess, prices differ a lot between worlds.</p>` : ''}<div class="mktip mklook">${mkTipHtml(it.id)}</div>`;
   if (src) $('mkLkB').onclick = () => show(src.id);
   $('mkLkW').onclick = () => { if (!mkWatch.includes(mkLookId)) { mkWatch.unshift(mkLookId); store.set('mkWatch', mkWatch); } mkMsg = ''; run('market'); mkRefresh(); };
   $('mkLkR').onclick = () => { mkLookFetch(); run('market'); };

@@ -166,3 +166,23 @@ test('drops: search by creature and by item; kills needed', () => {
   assert.ok(r.items[0].d.p >= r.items[1].d.p);
   assert.equal(A.lootKills(50, .5), 1); assert.equal(A.lootKills(1, .9), 230); assert.equal(A.lootKills(100, .9), 1); assert.equal(A.lootKills(0, .9), Infinity);
 });
+
+test('prices: your newer screenshot wins, then your world however old, then other worlds, then the wiki', () => {
+  const p = (...a) => { const r = A.sgPick(...a); return r.src + ' ' + r.p; };
+  const mk = { avg: 100, so: 90, at: 1000 };
+  assert.equal(p({ p: 70, t: 2000 }, mk, { p: 50 }, 10), 'you 70');
+  assert.equal(p({ p: 70, t: 500 }, mk, { p: 50 }, 10), 'market 100', 'an older screenshot loses');
+  assert.equal(p(null, { avg: -1, so: 90, at: 1000 }, null, 10), 'market 90', '-1 means no data');
+  assert.equal(p(null, { avg: -1, so: -1, at: 1000 }, { p: 50 }, 10), 'worlds 50');
+  assert.equal(p(null, null, { p: 0 }, 10), 'wiki 10');
+  assert.equal(A.sgPick(null, null, null, -1).p, -1, 'negotiable stays negotiable');
+  assert.equal(A.sgMed([300, 100, 200]), 200);
+});
+test('prices: the newest screenshot of an item counts, per world', () => {
+  A.setMine({ X: { 5: { t: 10, sell: 40, buy: 1 }, 6: { t: 10, sell: 0, buy: 9 } } }, { X: { 5: { t: 20, sell: { avg: 60 }, buy: {} } } });
+  assert.equal(A.myBuy(5, 'X').p, 60); assert.equal(A.myBuy(6, 'X'), null, 'no sell offer read'); assert.equal(A.myBuy(5, 'Y'), null);
+  assert.equal(A.mkPay(5, { sell_offer: 80, time: 1 }, 'X'), 80, 'newer market scan wins'); assert.equal(A.mkPay(5, undefined, 'X'), 60);
+  const now = 100 * 864e5, d = n => now - n * 864e5;
+  assert.ok(!A.sgWants({ src: 'you', t: d(3) }, now)); assert.ok(A.sgWants({ src: 'you', t: d(20) }, now)); assert.ok(A.sgWants({ src: 'market', t: d(90) }, now)); assert.ok(A.sgWants({ src: 'worlds', t: 0 }, now));
+  A.setMine({}, {});
+});
