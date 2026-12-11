@@ -97,7 +97,7 @@ document.addEventListener('scroll', mkTipHide, true);
 /* TibiaMarket has no wiki name for ~100 items (the plasma rings…): guess TibiaWiki's title from the name, small words lower case */
 const wikiTitle = n => String(n || '').replace(/[^\s]+/g, (w, i) => i && /^(of|the|and|a|an|in|on|to|from|with|for|at|by)$/i.test(w) ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1));
 /* the only Market items whose TibiaWiki picture isn't where the name says (all 5,070 checked Dec 2026); the bath tub kit has no picture yet */
-const SPR_FIX = { sais: 'Sai', 'noble bath tub kit': 'Bath Tub' };
+const SPR_FIX = { sai: 'Sai', 'noble bath tub kit': 'Bath Tub', "claw of 'the noxious spawn'": "Claw of 'The Noxious Spawn'" }; // tools/check-sprites.js finds new ones monthly
 const sprOf = it => { if (!it) return ''; const fix = it.name && SPR_FIX[it.name.toLowerCase()]; return fix && typeof wikiPath === 'function' ? wikiPath(fix) : it.spr || (it.name && typeof wikiPath === 'function' ? wikiPath(wikiTitle(it.name)) : ''); };
 const spr = (it, sz = 32) => sprOf(it) ? `<img class="spr" src="https://static.wikia.nocookie.net/tibia/images/${sprOf(it)}/revision/latest?path-prefix=en" width="${sz}" height="${sz}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="spr" style="width:${sz}px;height:${sz}px"></span>`;
 const sprFix = root => root.querySelectorAll('img.spr').forEach(i => i.onerror = () => { i.style.visibility = 'hidden'; });

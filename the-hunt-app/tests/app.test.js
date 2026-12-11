@@ -209,5 +209,6 @@ test('market sprites: items TibiaMarket has no wiki name for still get one', () 
   assert.equal(A.sprOf({ name: 'ring of red plasma', spr: '' }), 'c/cb/Ring_of_Red_Plasma.gif'); assert.equal(A.sprOf({ name: 'x', spr: 'a/ab/Y.gif' }), 'a/ab/Y.gif');
 });
 test('market sprites: the two odd ones point at real files', () => {
-  assert.equal(A.sprOf({ name: 'Sais', spr: 'x/xy/Sais.gif' }), 'd/d7/Sai.gif'); assert.match(A.sprOf({ name: 'noble bath tub kit', spr: '' }), /\/Bath_Tub\.gif$/);
+  assert.equal(A.sprOf({ name: A.itemName('sai', 'Sais'), spr: 'x/xy/Sais.gif' }), 'd/d7/Sai.gif'); assert.match(A.sprOf({ name: 'noble bath tub kit', spr: '' }), /\/Bath_Tub\.gif$/);
+  assert.match(A.sprOf({ name: A.itemName("claw of 'The Noxious Spawn'", ''), spr: '' }), /Claw_of_'The_Noxious_Spawn'\.gif$/);
 });

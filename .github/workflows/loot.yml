@@ -1,5 +1,6 @@
 # Once a month: refresh the creature and drop data from TibiaWiki. If anything changed and the tests pass, bump the
 # version, commit, and start the normal Build, which releases it. If anything looks wrong it fails (GitHub emails the owner).
+# It also checks every Market item has a TibiaWiki picture where the app looks; missing ones open an issue (GitHub emails that too).
 name: Monthly drop data
 on:
   schedule: [{ cron: '17 5 1 * *' }]   # the 1st, 05:17 UTC
@@ -7,7 +8,7 @@ on:
     inputs:
       dry_run: { description: 'Only check what would change, release nothing', type: boolean, default: true }
 concurrency: { group: loot }
-permissions: { contents: write, actions: write }
+permissions: { contents: write, actions: write, issues: write }
 defaults:
   run: { working-directory: the-hunt-app, shell: bash }
 
@@ -35,3 +36,22 @@ jobs:
           git commit -m "$V: monthly drop data refresh from TibiaWiki" -m "$(cat "$RUNNER_TEMP/loot.txt")"
           git push origin HEAD:main
           gh workflow run build.yml --ref main   # a push made with the built-in token doesn't start other workflows by itself
+
+  sprites:   # separate, so a missing picture never holds up the drop data
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: node tools/check-sprites.js
+      - name: Report missing pictures
+        run: |
+          if [ ! -f sprites-missing.md ]; then echo "Every Market item has its picture."; exit 0; fi
+          cat sprites-missing.md >> "$GITHUB_STEP_SUMMARY"
+          echo "::warning::Some Market items have no picture, see the summary"
+          if [ "${{ github.event_name }}" != schedule ] && [ "${{ inputs.dry_run }}" = true ]; then exit 0; fi
+          T="Market items with no sprite"
+          N=$(gh issue list --state open --search "\"$T\" in:title" --json number --jq '.[0].number')
+          if [ -n "$N" ]; then gh issue comment "$N" --body-file sprites-missing.md; else gh issue create --title "$T" --body-file sprites-missing.md; fi
