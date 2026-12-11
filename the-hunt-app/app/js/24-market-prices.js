@@ -16,7 +16,7 @@ async function loadItems(force) {
   return mkItems = raw.map(([id, name, cls, npc, npcAt, cat, spr, buy, sell, wiki]) => ({ id, name: itemName(name, wiki), cls, npc, npcAt, cat, spr, buy: buy || [], sell: sell || [], wiki: wiki || '' }));
 }
 /* hover card: full detail for an item in the search hits or the watchlist */
-const mkOne = {}; let mkTipId = 0, mkTipT = 0;
+const mkOne = {}; let mkTipId = 0, mkTipT = 0, mkLookId = 0, mkLookBusy = 0, mkLookErr = '', mkLookFrom = '';
 const ago = t => { const m = Math.max(0, (Date.now() - t) / 6e4); return m < 60 ? Math.round(m) + ' min ago' : m < 2880 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; };
 const mkCap = n => n.replace(/(^|[\s-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
 function mkTipVals(id) { const c = mkVals[mkW], o = mkOne[mkW + ':' + id]; return o && (!c || !c.v[id] || o.t > c.t) ? o.v : c && c.v[id]; }
@@ -26,7 +26,7 @@ function mkTipHtml(id) {
   const npcL = (l, now) => l.filter(([n, , p], i) => l.findIndex(x => x[0] === n && x[2] === p) === i).map(([n, loc, p]) => `<li><span>${esc(n)}<small> · ${esc(n === 'Rashid' ? 'today ' + rashid(now) : loc)}</small></span><b>${gp(p)}</b></li>`).join('');
   const now = Date.now(), flip = v && v.sell_offer > 0 && v.buy_offer > 0 ? v.sell_offer - v.buy_offer : 0;
   let mk; const me = myP(id), ms = myS(id), meRow = (me ? `<p class="note"><b class="gold">Your screenshot</b> ${ago(me.t)}: buy now ${mp(me.sell)} · sell now ${mp(me.buy)}</p>` : '') + (ms ? `<p class="note"><b class="gold">In-game statistics</b> (30 days, read ${ago(ms.t)}):</p>${statTbl(ms)}` : '');
-  if (!v) mk = `<p class="note">${mkTipId === id && mkTipT ? 'Fetching ' + esc(mkW) + ' prices…' : 'No ' + esc(mkW) + ' prices yet.'}</p>`;
+  if (!v) mk = `<p class="note">${(mkTipId === id && mkTipT) || (mkLookId === id && mkLookBusy) ? 'Fetching ' + esc(mkW) + ' prices…' : 'No ' + esc(mkW) + ' prices yet.'}</p>`;
   else if (!(v.sell_offer > 0 || v.buy_offer > 0 || v.month_sold > 0 || v.month_bought > 0)) mk = `<p class="note">Nobody trades this on ${esc(mkW)} right now.</p>`;
   else mk = `<table class="tipt"><thead><tr><th></th><th class="n">Sell offers</th><th class="n">Buy offers</th></tr></thead><tbody>
     ${row('Now', `${mp(v.sell_offer)}${v.sell_offers ? `<small> (${v.sell_offers})</small>` : ''}`, `${mp(v.buy_offer)}${v.buy_offers ? `<small> (${v.buy_offers})</small>` : ''}`)}
@@ -98,8 +98,8 @@ const spr = (it, sz = 32) => it && it.spr ? `<img class="spr" src="https://stati
 const sprFix = root => root.querySelectorAll('img.spr').forEach(i => i.onerror = () => { i.style.visibility = 'hidden'; });
 const mkItem = id => mkItems && mkItems.find(i => i.id === id);
 async function mkValues(ids, world = mkW) { // TibiaMarket allows 5 requests a minute
-  const wait = mkLast + 12500 - Date.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait));
-  mkLast = Date.now();
+  const at = Math.max(Date.now(), mkLast + 12500), wait = at - Date.now(); mkLast = at; // book the slot now, so requests made together queue up
+  if (wait > 0) await new Promise(r => setTimeout(r, wait));
   const out = {}; (await getJ(`${MK}market_values?server=${encodeURIComponent(world)}&item_ids=${ids.join(',')}`)).forEach(v => out[v.id] = v); return out;
 }
 async function loadWorlds() {
@@ -114,3 +114,27 @@ async function mkRefresh() {
   mkBusy = false; rerun('market');
 }
 const mp = n => n > 0 ? gp(n) : '–';
+/* one item's price card at the top of Market prices, opened from another tab (Suggested gear's Market button) */
+async function mkLookFetch() {
+  const id = mkLookId, w = mkW, it = mkItem(id), seq = mkLookBusy = Date.now() + Math.random(); mkLookErr = '';
+  if (it && it.wiki && !lookC[it.wiki]) lookGet(it).catch(() => { lookC[it.wiki] = { t: Date.now() - 29 * 864e5, f: {} }; }).finally(() => rerun('market'));
+  try { const o = await mkValues([id], w); mkOne[w + ':' + id] = { t: Date.now(), v: o[id] || {} }; }
+  catch (e) { if (seq === mkLookBusy) mkLookErr = 'Could not reach TibiaMarket: ' + errMsg(e); }
+  if (seq === mkLookBusy) { mkLookBusy = 0; rerun('market'); }
+}
+function mkLook(id, from) {
+  mkLookId = id; mkLookFrom = from || ''; mkTipHide();
+  const c = mkOne[mkW + ':' + id]; mkLookBusy = 0; mkLookErr = ''; if (!c || !c.v || Date.now() - c.t > 30 * 6e4) mkLookFetch(); // before show(): the rate limit lets the first request straight through
+  show('market'); run('market');
+  for (let e = $('mkLook'); e; e = e.parentElement) e.scrollTop = 0;
+}
+function mkLookDraw() {
+  const b = $('mkLook'), it = mkLookId && mkItem(mkLookId); b.hidden = !it; if (!it) { b.innerHTML = ''; return; }
+  const src = T.find(t => t.id === mkLookFrom), on = mkWatch.includes(it.id), v = mkTipVals(it.id), old = v && v.time && Date.now() - v.time * 1000 > 7 * 864e5;
+  b.innerHTML = `<div class="row" style="margin-bottom:10px">${src ? `<button class="btn sm" id="mkLkB">← ${esc(src.name)}</button>` : ''}<span style="flex:1"></span><button class="btn sm" id="mkLkW"${on ? ' disabled' : ''}>${on ? 'On your watchlist ✓' : 'Add to watchlist'}</button><button class="btn sm" id="mkLkR"${mkLookBusy ? ' disabled' : ''}>Refresh</button><button class="btn sm" id="mkLkX" aria-label="Close this price">✕</button></div>${mkLookErr ? `<p class="err">${esc(mkLookErr)}</p>` : ''}${old ? `<p class="err">Old prices: TibiaMarket last updated this on ${esc(mkW)} ${ago(v.time * 1000)}. Check in game before buying.</p>` : ''}<div class="mktip mklook">${mkTipHtml(it.id)}</div>`;
+  if (src) $('mkLkB').onclick = () => show(src.id);
+  $('mkLkW').onclick = () => { if (!mkWatch.includes(mkLookId)) { mkWatch.unshift(mkLookId); store.set('mkWatch', mkWatch); } mkMsg = ''; run('market'); mkRefresh(); };
+  $('mkLkR').onclick = () => { mkLookFetch(); run('market'); };
+  $('mkLkX').onclick = () => { mkLookId = 0; run('market'); };
+  sprFix(b);
+}

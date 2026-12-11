@@ -423,3 +423,6 @@ body.mobile .top{padding-top:max(10px,env(safe-area-inset-top))}
 .losec{margin:22px 0 6px}
 @media(max-width:900px){.lofil{grid-template-columns:1fr 1fr}.cols.lo{grid-template-columns:minmax(0,1fr)}#loList{max-height:300px}}
 @media(max-width:760px){#loOut th:nth-child(4),#loOut td:nth-child(4){display:none}}
+/* Suggested gear: Market + Wiki buttons; the item price card on Market prices */
+.sgb{display:flex;flex-direction:column;gap:4px;text-align:center}
+.mktip.mklook{position:static;z-index:auto;width:auto;max-width:640px;max-height:none;overflow:visible;padding:0;border:0;border-image:none;background:none;box-shadow:none}

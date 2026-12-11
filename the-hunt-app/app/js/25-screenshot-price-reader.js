@@ -171,6 +171,7 @@ function shotWire() {
 }
 tool('market', 'Live', 'Market prices', `
 <p class="lead">Live Market prices per world (TibiaMarket). Search an item to add it to your watchlist; one click refreshes the lot. Tells you when an NPC pays more than the Market.</p>
+<div class="card" id="mkLook" hidden style="margin-bottom:14px"></div>
 <div class="cols"><div><div class="card"><h2>Find an item</h2>
   <div class="g2"><div><label for="mkW">World</label><select id="mkW"><option>${esc(mkW)}</option></select></div>
   <div><label for="mkQ">Item</label><input id="mkQ" placeholder="e.g. gold ingot" autocomplete="off"></div></div>
@@ -180,6 +181,7 @@ tool('market', 'Live', 'Market prices', `
   const cur = mkVals[mkW], now = Date.now(), nv = cur ? '–' : '…';
   $('mkMsg').innerHTML = mkMsg || (cur ? `Prices for ${esc(mkW)}, fetched ${ukT(cur.t)}.` : 'Hit Refresh to fetch prices.');
   if (!mkItems) { $('mkOut').innerHTML = '<p class="note">Loading item list…</p>'; return; }
+  mkLookDraw();
   $('mkOut').innerHTML = mkWatch.length ? `<table><thead><tr><th>Item</th><th class="n" title="Lowest sell offer: what you pay to buy right now">Buy now</th><th class="n" title="Highest buy offer: what you get selling right now">Sell now</th><th class="n">Month avg</th><th>Sell to</th><th></th></tr></thead><tbody>${mkWatch.map(id => {
     const it = mkItem(id) || { name: '#' + id, npc: 0 }, v = cur && cur.v[id], m = myP(id), mine = m && (!v || !v.time || m.t > v.time * 1000);
     const so = mine ? m.sell : v ? v.sell_offer : 0, bo = mine ? m.buy : v ? v.buy_offer : 0, npcWins = it.npc > 0 && it.npc >= bo, tag = mine ? `<br><small class="note" title="From your screenshot">in-game, ${agoS(m.t)}</small>` : '';
@@ -194,7 +196,7 @@ tool('market', 'Live', 'Market prices', `
 }, () => {
   loadWorlds().then(ws => { $('mkW').innerHTML = opts(ws.map(w => [w, w]), mkW); }).catch(() => {});
   loadItems().then(() => { run('market'); }).catch(e => { $('mkOut').innerHTML = `<p class="err">Could not load the item list: ${errMsg(e)}</p>`; });
-  $('mkW').onchange = () => { mkW = $('mkW').value; store.set('mkWorld', mkW); mkMsg = ''; run('market'); };
+  $('mkW').onchange = () => { mkW = $('mkW').value; store.set('mkWorld', mkW); mkMsg = ''; if (mkLookId) mkLookFetch(); run('market'); };
   $('mkRef').onclick = () => { mkMsg = ''; mkRefresh(); };
   $('mkQ').oninput = () => {
     const q = $('mkQ').value.trim().toLowerCase();

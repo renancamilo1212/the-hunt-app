@@ -49,9 +49,10 @@ tool('mygear', 'Planners', 'Suggested gear', `
   sgAutoPx(voc, lvl, { skill, take, price, unknownOk: true, n: 12 });
   const row = (it, best) => { const m = sgName(it.n);
     return `<div class="sgi${best ? ' best' : ''}">${m ? spr(m, 32) : wikiSpr(it.n, '', 32)}<div><b>${esc(it.n)}</b>${it.l ? ` <small class="note">lvl ${it.l}</small>` : ''} ${px(it)}<br><small class="note">${gearStats(it).join(' · ')}</small>${it.r ? `<br><small>${gearRes(it)}</small>` : ''}</div>
-      <a class="btn sm" href="${esc(wikiUrl(it.n))}" target="_blank" rel="noopener" title="TibiaWiki">Wiki</a></div>`; };
+      <div class="sgb">${m ? `<button class="btn sm" data-sgm="${m.id}" title="Price on ${esc(w)}" aria-label="Market price of ${esc(it.n)}">Market</button>` : ''}<a class="btn sm" href="${esc(wikiUrl(it.n))}" target="_blank" rel="noopener" title="TibiaWiki">Wiki</a></div></div>`; };
   $('sgOut').innerHTML = now.map(s => { const up = (next.find(x => x.slot === s.slot) || { top: [] }).top.filter(x => (x.it.l || 0) > lvl && x.s > s.top[0].s).slice(0, 2);
     return `<div class="card"><h2>${s.slot}</h2>${s.top.map((x, i) => row(x.it, !i)).join('')}${up.length ? `<h4>Upgrades ahead</h4>${up.map(x => row(x.it)).join('')}` : ''}</div>`; }).join('') || '<div class="card"><p class="note">Nothing found for that vocation and level.</p></div>';
+  $('sgOut').querySelectorAll('[data-sgm]').forEach(b => b.onclick = () => mkLook(+b.dataset.sgm, 'mygear'));
   bossFix($('sgOut')); wikiNeed(now.flatMap(s => s.top.map(x => x.it.n)).filter(n => !sgName(n)), () => rerun('mygear'));
   if (!mkItems && !sgBusy) { sgBusy = true; loadItems().then(() => rerun('mygear')).catch(() => {}).finally(() => { sgBusy = false; }); }
 }, () => {
