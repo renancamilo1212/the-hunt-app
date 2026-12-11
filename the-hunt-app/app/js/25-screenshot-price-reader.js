@@ -119,7 +119,7 @@ function shIconScore(ic, sp) { // 100 × (1 − correlation) over the sprite's o
   }
   return best;
 }
-const sprUrl = it => `https://static.wikia.nocookie.net/tibia/images/${it.spr}/revision/latest?path-prefix=en`;
+const sprUrl = it => `https://static.wikia.nocookie.net/tibia/images/${sprOf(it)}/revision/latest?path-prefix=en`;
 async function shotPick(r, p) {
   const sel = r.sel; if (!sel || !mkItems) return null;
   const t = shNorm(sel.text), byName = t ? mkItems.map(i => [i, shSim(t, shNorm(i.name))]).sort((a, b) => b[1] - a[1]) : [];

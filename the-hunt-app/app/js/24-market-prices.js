@@ -94,7 +94,10 @@ document.addEventListener('mouseover', e => { const el = e.target.closest && e.t
 document.addEventListener('focusin', e => { const el = e.target.closest && e.target.closest('[data-mk]'); if (el) mkTipShow(el); else mkTipHide(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') mkTipHide(); });
 document.addEventListener('scroll', mkTipHide, true);
-const spr = (it, sz = 32) => it && it.spr ? `<img class="spr" src="https://static.wikia.nocookie.net/tibia/images/${it.spr}/revision/latest?path-prefix=en" width="${sz}" height="${sz}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="spr" style="width:${sz}px;height:${sz}px"></span>`;
+/* TibiaMarket has no wiki name for ~100 items (the plasma rings…): guess TibiaWiki's title from the name, small words lower case */
+const wikiTitle = n => String(n || '').replace(/[^\s]+/g, (w, i) => i && /^(of|the|and|a|an|in|on|to|from|with|for|at|by)$/i.test(w) ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1));
+const sprOf = it => it && (it.spr || (it.name && typeof wikiPath === 'function' ? wikiPath(wikiTitle(it.name)) : ''));
+const spr = (it, sz = 32) => sprOf(it) ? `<img class="spr" src="https://static.wikia.nocookie.net/tibia/images/${sprOf(it)}/revision/latest?path-prefix=en" width="${sz}" height="${sz}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="spr" style="width:${sz}px;height:${sz}px"></span>`;
 const sprFix = root => root.querySelectorAll('img.spr').forEach(i => i.onerror = () => { i.style.visibility = 'hidden'; });
 const mkItem = id => mkItems && mkItems.find(i => i.id === id);
 async function mkSlot() { // TibiaMarket allows 5 requests a minute

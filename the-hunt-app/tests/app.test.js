@@ -203,3 +203,8 @@ test('creature page: "500+" and "3200~4000+" style damage counts', () => {
   const c = A.crParse('{{Infobox Creature\n| name = X\n| isboss = yes\n| abilities = {{Ability List\n |{{Ability|Ring|3200~4000+|energy\n  |scene=x}}\n |{{Ability|Ball|500+|death}}\n |{{Ability|Wave|1,200-2,500?|element=fire}}\n |{{Ability|Burn|up to 70 turns|element=ice}}\n}}\n| energyDmgMod = 65%\n}}', 'X');
   assert.deepEqual(plain(c.dmg), { energy: 4000, death: 500, fire: 2500 }); assert.equal(c.weak.energy, 65);
 });
+
+test('market sprites: items TibiaMarket has no wiki name for still get one', () => {
+  assert.equal(A.wikiTitle('ring of red plasma'), 'Ring of Red Plasma'); assert.equal(A.wikiTitle('the shield Nevermourn'), 'The Shield Nevermourn');
+  assert.equal(A.sprOf({ name: 'ring of red plasma', spr: '' }), 'c/cb/Ring_of_Red_Plasma.gif'); assert.equal(A.sprOf({ name: 'x', spr: 'a/ab/Y.gif' }), 'a/ab/Y.gif');
+});

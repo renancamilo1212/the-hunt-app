@@ -8,8 +8,8 @@ function mkCheckAlerts() {
   let ch = false;
   Object.entries(mkAl).forEach(([id, a]) => {
     const n = mkNow(+id); if (!n) return; const it = mkItem(+id), nm = it ? mkCap(it.name) : '#' + id;
-    if (a.lo > 0) { const hit = n.so > 0 && n.so <= a.lo; if (hit && !a.fLo) { notify(`${nm}: buy now ${gp(n.so)}`, `At or under your ${gp(a.lo)} alert on ${mkW}.`, { icon: it && it.spr ? sprUrl(it) : '', tool: 'market' }); a.fLo = ch = true; } else if (!hit && a.fLo) { a.fLo = false; ch = true; } }
-    if (a.hi > 0) { const hit = n.bo >= a.hi; if (hit && !a.fHi) { notify(`${nm}: sell now ${gp(n.bo)}`, `At or over your ${gp(a.hi)} alert on ${mkW}.`, { icon: it && it.spr ? sprUrl(it) : '', tool: 'market' }); a.fHi = ch = true; } else if (!hit && a.fHi) { a.fHi = false; ch = true; } }
+    if (a.lo > 0) { const hit = n.so > 0 && n.so <= a.lo; if (hit && !a.fLo) { notify(`${nm}: buy now ${gp(n.so)}`, `At or under your ${gp(a.lo)} alert on ${mkW}.`, { icon: sprOf(it) ? sprUrl(it) : '', tool: 'market' }); a.fLo = ch = true; } else if (!hit && a.fLo) { a.fLo = false; ch = true; } }
+    if (a.hi > 0) { const hit = n.bo >= a.hi; if (hit && !a.fHi) { notify(`${nm}: sell now ${gp(n.bo)}`, `At or over your ${gp(a.hi)} alert on ${mkW}.`, { icon: sprOf(it) ? sprUrl(it) : '', tool: 'market' }); a.fHi = ch = true; } else if (!hit && a.fHi) { a.fHi = false; ch = true; } }
   });
   if (ch) store.set('mkAlerts', mkAl);
 }
