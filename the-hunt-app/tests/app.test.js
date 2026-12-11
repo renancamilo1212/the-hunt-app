@@ -221,3 +221,9 @@ test('bosstiary details: location, attacks and strategy from the boss page', () 
   assert.deepEqual(JSON.parse(JSON.stringify(i.ab)), [{ n: 'Melee', d: '0-500', e: 'physical' }, { n: 'Death Strike', d: '300-900', e: 'death' }, { n: 'Summons a Ripper Spectre at once', d: '', e: '' }]);
   assert.equal(A.crParse('{{Infobox Creature\n| name = Rat\n| hp = 20\n}}', 'Rat').info, undefined);
 });
+
+test('creature sprites: a name whose file is a wiki redirect uses the real file', () => {
+  A.wikiNeed(['Arthei', 'Bane Lord'], null);
+  assert.match(A.bWiki()['Arthei'], /Arachir_the_Ancient_One\.gif$/);
+  assert.match(A.bWiki()['Bane Lord'], /Haunted_Treeling\.gif$/);
+});

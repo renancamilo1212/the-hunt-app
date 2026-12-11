@@ -21,9 +21,14 @@ function md5(str) {
   }
   return [a0, b0, c0, d0].map(v => [0, 8, 16, 24].map(s => ((v >>> s) & 255).toString(16).padStart(2, '0')).join('')).join('');
 }
-const wikiPath = n => { if (!n) return ''; const f = n.replace(/ /g, '_') + '.gif', h = md5(f); return `${h[0]}/${h.slice(0, 2)}/${encodeURIComponent(f)}`; };
+const wikiFile = f => { f = f.replace(/ /g, '_'); const h = md5(f); return `${h[0]}/${h.slice(0, 2)}/${encodeURIComponent(f)}`; };
+const wikiPath = n => n ? wikiFile(n + '.gif') : '';
+/* names whose sprite is a redirect to another file on TibiaWiki (from tools/build-loot.js) */
+const sprAlias = n => ((window.LOOT && window.LOOT.spr) || {})[n];
 function wikiNeed(names, then) {
-  const need = [...new Set(names.filter(n => n && !(n in bWiki)))]; if (!need.length) return;
+  let need = [...new Set(names.filter(n => n && !(n in bWiki)))]; if (!need.length) return;
+  need = need.filter(n => { const a = sprAlias(n); if (a) bWiki[n] = wikiFile(a); return !a; });
+  if (!need.length) { if (then) setTimeout(then); return; }
   if (!window.desk || !window.desk.wikiPaths) { need.forEach(n => bWiki[n] = wikiPath(n)); if (then) setTimeout(then); return; }
   need.forEach(n => bWiki[n] = '');
   window.desk.wikiPaths(need).then(o => { Object.assign(bWiki, o); then && then(); }).catch(() => {});
