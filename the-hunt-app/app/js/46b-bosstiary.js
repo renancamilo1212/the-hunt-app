@@ -78,6 +78,8 @@ function boDraw() {
   }
   bossFix($('boCard'));
   wikiNeed([...nm, ...it].map(x => x.c.name).concat(c ? [c.name, ...c.drops.map(d => d.item)] : []), boDraw);
+  /* the list is as tall as the details beside it: load more rows until that space is filled */
+  setTimeout(() => { const L = $('boList'); if (L && $('boMore') && boN < 400 && L.scrollHeight <= L.clientHeight + 40) { boN += 40; boDraw(); } }, 50);
   const all = bosstAll().map(b => ({ c: b, k: boKills(tot, b), i: inf(b) })), hit = all.filter(x => x.k > 0), near = hit.filter(x => x.i.st < 3).sort((a, b) => (a.i.next - a.k) - (b.i.next - b.k))[0];
   $('boTop').innerHTML = `<div class="figs">${fig('Bosses killed', `${hit.length} / ${all.length}`)}${fig('Mastered', all.filter(x => x.i.st === 3).length, 'pos')}${fig('Boss points', gp(all.reduce((a, x) => a + x.i.pts, 0)), 'gold')}</div>
     <p class="note">${near ? `Closest: <b class="gold">${esc(near.c.name)}</b>, ${gp(near.i.next - near.k)} more for ${BOSST_ST[near.i.st + 1]}. ` : ''}Kills come from the Hunting Session analysers you copy in Tibia. Set a boss's count once to match your in-game Bosstiary; new kills add on top.</p>`;

@@ -445,3 +445,5 @@ body.mobile .top{padding-top:max(10px,env(safe-area-inset-top))}
 #boInfo h4:first-child{margin-top:0}.bofacts{width:100%}.bofacts th{text-align:left;color:var(--mute);font-weight:400;width:40%;vertical-align:top;white-space:normal}.bofacts td{text-align:left}
 .boab{list-style:none;padding:0;margin:0 0 8px}.boab li{display:flex;gap:6px;align-items:center;padding:3px 0;border-bottom:1px solid #ffffff10}.boab li span{flex:1;min-width:0}.boab li b{white-space:nowrap;font-weight:600}.boab .eli:not(img){display:inline-block}
 .botxt p{margin:0 0 8px;line-height:1.5}.botxt ul{margin:0 0 8px;padding-left:18px;line-height:1.5}
+/* the boss list runs exactly as long as the details beside it: size containment stops it adding height of its own, stretch fills the rows */
+@media(min-width:901px){#boList,.cols.bo3 #boList{contain:size;align-self:stretch;max-height:none;min-height:560px}}
