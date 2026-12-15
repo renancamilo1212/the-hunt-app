@@ -1,7 +1,7 @@
 /* ---------- Friends online ---------- */
 let fr = store.get('friends', []), frLast = 0, frAll = 0, frBusy = false, frMsg = '';
 async function frChar(name) {
-  const j = await getJ(TD + 'character/' + tdName(name)), c = j.character && j.character.character;
+  const j = await getJ(TD + 'character/' + tdName(name)).catch(e => { if (td404(e)) return {}; throw e; }), c = j.character && j.character.character;
   if (!c || !c.name) throw new Error('Character not found');
   return { c, d: (j.character.deaths || [])[0] };
 }

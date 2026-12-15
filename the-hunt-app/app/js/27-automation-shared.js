@@ -40,7 +40,7 @@ const charP = {};
 function charInfo(name, force) {
   const k = String(name).toLowerCase(), c = chars[k];
   if (c && !force && Date.now() - c.t < 6 * 36e5) return Promise.resolve(c);
-  return charP[k] || (charP[k] = getJ(TD + 'character/' + tdName(name)).then(j => {
+  return charP[k] || (charP[k] = getJ(TD + 'character/' + tdName(name)).catch(e => { if (td404(e)) return null; throw e; }).then(j => {
     const ch = j && j.character && j.character.character; if (!ch || !ch.name) return null;
     chars[k] = { t: Date.now(), name: ch.name, level: ch.level, world: ch.world, voc: ch.vocation }; store.set('chars', chars); return chars[k];
   }).finally(() => { delete charP[k]; }));
